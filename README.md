@@ -134,7 +134,7 @@ O catálogo inicial (`data/catalog.json`) tem 10 títulos do Wikimedia Commons, 
 | Hubble 25 (NASA, 2015) | Domínio público (obra do governo dos EUA) |
 | Night of the Living Dead (1968), Life with Father (1947), Cyrano de Bergerac (1950) | Domínio público |
 
-Todos aparecem marcados como **conteúdo demonstrativo**. Para adicionar conteúdos próprios ou licenciados: **Administração → Conteúdos → Novo conteúdo**, informe a URL direta do vídeo (MP4/WebM), a capa, a licença/autorização e envie a legenda em inglês (`.vtt` ou `.srt`, ou uma URL https).
+Todos aparecem marcados como **conteúdo demonstrativo**. Para adicionar conteúdos próprios ou licenciados: **Administração → Conteúdos → Novo conteúdo**, informe a URL direta do vídeo (MP4/WebM) e a capa, e envie a legenda em inglês (`.vtt` ou `.srt`, ou uma URL https). O conteúdo entra no ar assim que é salvo; licença e fonte são opcionais.
 
 ### Como funcionam as pausas
 

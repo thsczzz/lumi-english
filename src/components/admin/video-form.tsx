@@ -18,7 +18,7 @@ const TEXT_FIELDS = ["slug", "title", "description", "cover_url", "video_url", "
 function toForm(v?: Record<string, unknown>): Form {
   const f: Form = {
     kind: "movie", cefr_level: "B1", difficulty: "3", duration_seconds: "0", release_year: "", audio_language: "en",
-    is_demo: false, is_published: false, is_premium: false, season: "1", episode_number: "",
+    is_demo: false, is_published: true, is_premium: false, season: "1", episode_number: "",
   };
   for (const k of TEXT_FIELDS) f[k] = "";
   f.audio_language = "en";
@@ -167,7 +167,7 @@ export function VideoForm({ initial, categories, series }: { initial?: Record<st
           </div>
         </div>
         <div className="mt-4 grid gap-3 md:grid-cols-3">
-          {check("is_published", "Publicado", "Visível no catálogo para os alunos.")}
+          {check("is_published", "Publicado", "Entra no ar na hora. Desmarque só se quiser esconder.")}
           {check("is_premium", "Somente Premium", "Disponível apenas para assinantes.")}
           {check("is_demo", "Conteúdo de demonstração", "Marcado como demonstração (licença aberta).")}
         </div>

@@ -17,7 +17,7 @@ export const PATCH = handler("admin.video.patch", async (req, ctx: RouteContext<
   const { id } = await ctx.params;
   const body = await parseBody(req, Patch);
   const { error } = await createAdminClient().from("videos").update(body).eq("id", id);
-  if (error) throw new HttpError(400, error.code === "23514" ? "Para publicar, cadastre URL do vídeo, fonte e licença." : error.message);
+  if (error) throw new HttpError(400, error.message);
   return ok({ id });
 });
 

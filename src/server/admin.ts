@@ -29,7 +29,7 @@ export const VideoInput = z.object({
   attribution: z.string().max(500).nullable().optional(),
   authorization_notes: z.string().max(2000).nullable().optional(),
   is_demo: z.boolean().default(false),
-  is_published: z.boolean().default(false),
+  is_published: z.boolean().default(true),
   is_premium: z.boolean().default(false),
   series_id: z.uuid().nullable().optional(),
   season: z.number().int().min(1).max(99).nullable().optional(),
@@ -37,14 +37,7 @@ export const VideoInput = z.object({
 });
 export type VideoInput = z.infer<typeof VideoInput>;
 
-function checkPublish(v: Partial<VideoInput>) {
-  if (v.is_published && (!v.license || !v.source_url || !v.video_url)) {
-    throw new HttpError(400, "Para publicar, informe a URL do vídeo, a fonte e a licença/autorização de exibição.");
-  }
-}
-
 export async function upsertVideo(input: VideoInput, id?: string) {
-  checkPublish(input);
   const db = createAdminClient();
   const { series_id, season, episode_number, ...row } = input;
   const q = id ? db.from("videos").update(row).eq("id", id).select("id").single() : db.from("videos").insert(row).select("id").single();

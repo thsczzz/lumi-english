@@ -18,16 +18,12 @@ afterAll(async () => {
 const base = { slug, title: "Vídeo de teste", description: "", kind: "short", cefr_level: "A2", difficulty: 2, duration_seconds: 60, audio_language: "en" };
 
 describe("admin", () => {
-  it("não publica sem licença e origem", async () => {
-    const r = await call<{ error: string }>(boss, "POST", "/api/admin/videos", { ...base, is_published: true });
-    expect(r.status).toBe(400);
-    expect(r.body.error).toMatch(/licença/);
-  });
-
-  it("cria rascunho, envia legenda SRT e publica com licença", async () => {
+  it("publica na hora, sem licença, envia legenda SRT e salva a licença opcional", async () => {
     const c = await call<{ id: string }>(boss, "POST", "/api/admin/videos", base);
     expect(c.status).toBe(200);
     videoId = c.body.id;
+    const { data: fresh } = await admin.from("videos").select("is_published").eq("id", videoId).single();
+    expect(fresh!.is_published).toBe(true);
     const srt = "1\n00:00:01,000 --> 00:00:03,500\nHello there!\n\n2\n00:00:04,000 --> 00:00:06,000\nHow are you today?\n";
     const s = await call<{ cueCount: number }>(boss, "POST", `/api/admin/videos/${videoId}/subtitles`, { language: "en", label: "English", content: srt });
     expect(s.body.cueCount).toBe(2);
