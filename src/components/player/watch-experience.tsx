@@ -301,7 +301,7 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
 
         {/* Legendas clicáveis */}
         {subMode !== "off" && (
-          <div className={cn("pointer-events-none absolute inset-x-0 flex flex-col items-center gap-1 px-4 text-center transition-all", showControls ? "bottom-24" : "bottom-8")}>
+          <div className={cn("pointer-events-none absolute inset-x-0 z-[8] flex flex-col items-center gap-1 px-4 text-center transition-all", showControls ? "bottom-24" : "bottom-8")}>
             {(subMode === "en" || subMode === "both") && enCue && (
               <p className="pointer-events-auto max-w-4xl rounded-lg bg-black/75 px-3 py-1.5 font-semibold leading-snug text-white [text-shadow:0_1px_2px_#000] md:text-2xl" lang="en">
                 {enCue.t.split("\n").map((line, li) => (
@@ -356,13 +356,13 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
 
         {/* Exercícios */}
         {activityId && (
-          <div className="fixed inset-0 z-[60] flex overflow-y-auto bg-black/85 p-3 backdrop-blur-sm md:absolute md:z-20 md:bg-black/75 md:p-6">
+          <div className="fixed inset-0 z-[60] flex overflow-y-auto bg-black/85 p-3 backdrop-blur-sm md:absolute md:z-20 md:bg-black/75 md:p-4">
             <div className="m-auto w-full max-w-2xl"><ActivityPanel activityId={activityId} onContinue={continueAfterActivity} /></div>
           </div>
         )}
 
         {/* Controles */}
-        <div className={cn("absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-3 pb-3 pt-10 transition-opacity md:px-5", showControls && !activityId ? "opacity-100" : "pointer-events-none opacity-0")}>
+        <div className={cn("absolute inset-x-0 bottom-0 z-[6] bg-gradient-to-t from-black/90 via-black/50 to-transparent px-3 pb-3 pt-10 transition-opacity md:px-5", showControls && !activityId ? "opacity-100" : "pointer-events-none opacity-0")}>
           <input
             type="range" min={0} max={duration || 0} step={0.1} value={time}
             onChange={(e) => seekTo(Number(e.target.value))}

@@ -18,9 +18,9 @@ export function VideoCard({ video, size = "md" }: { video: CatalogVideo; size?: 
     >
       <div className="relative aspect-video overflow-hidden bg-surface-3">
         {video.cover_url ? (
-                    <CoverImage src={video.cover_url} lazy className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+          <CoverImage src={video.cover_url} lazy className="h-full w-full object-cover transition duration-500 group-hover:scale-105" fallback={<CoverFallback title={video.title} seed={video.slug} />} />
         ) : (
-          <div className="grid h-full place-items-center text-subtle"><Play className="h-8 w-8" /></div>
+          <CoverFallback title={video.title} seed={video.slug} />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
         <div className="absolute left-2.5 top-2.5 flex gap-1.5">
@@ -66,5 +66,16 @@ export function VideoRow({ title, subtitle, videos, size }: { title: string; sub
         ))}
       </div>
     </section>
+  );
+}
+
+/** Capa substituta quando a imagem não existe ou não carrega: gradiente com o título. */
+function CoverFallback({ title, seed }: { title: string; seed: string }) {
+  let h = 0;
+  for (const c of seed) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return (
+    <div className="flex h-full items-center justify-center p-6 text-center" style={{ background: `linear-gradient(135deg, hsl(${h} 55% 32%), hsl(${(h + 60) % 360} 50% 16%))` }}>
+      <span className="text-lg font-bold leading-tight text-white/90 drop-shadow">{title}</span>
+    </div>
   );
 }

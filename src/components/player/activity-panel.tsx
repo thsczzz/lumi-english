@@ -216,7 +216,7 @@ export function ActivityPanel({ activityId, onContinue }: { activityId: string; 
         </blockquote>
       )}
       <h2 className="mt-4 font-display text-xl font-semibold leading-snug">{q.prompt}</h2>
-      <div className="mt-4 grid gap-2.5" role="radiogroup" aria-label="Opções">
+      <div className="mt-3 grid gap-2.5" role="radiogroup" aria-label="Opções">
         {q.options.map((opt, i) => {
           const isCorrect = answered && i === answered.correctIndex;
           const isWrongPick = answered && i === answered.selectedIndex && !answered.isCorrect;
@@ -224,7 +224,7 @@ export function ActivityPanel({ activityId, onContinue }: { activityId: string; 
           return (
             <button key={i} role="radio" aria-checked={isPicked || (answered?.selectedIndex === i)} disabled={!!answered}
               onClick={() => setPicked(i)}
-              className={cn("flex items-center gap-3 rounded-xl border px-4 py-3 text-left transition",
+              className={cn("flex items-center gap-3 rounded-xl border px-4 py-2.5 text-left transition",
                 isCorrect ? "border-success/60 bg-success/10" : isWrongPick ? "border-ukred/60 bg-ukred/10" : isPicked ? "border-primary bg-primary-soft" : "border-line-strong hover:border-primary/50 hover:bg-white/[0.03]",
                 answered && !isCorrect && !isWrongPick && "opacity-60")}>
               <span className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-lg text-sm font-bold", isCorrect ? "bg-success text-black" : isWrongPick ? "bg-ukred text-white" : isPicked ? "bg-primary text-white" : "bg-surface-3 text-muted")}>{LETTERS[i]}</span>
@@ -268,7 +268,7 @@ export function ActivityPanel({ activityId, onContinue }: { activityId: string; 
 
 function Shell({ children, wide }: { children: React.ReactNode; wide?: boolean }) {
   return (
-    <div className={cn("max-h-full w-full overflow-y-auto rounded-3xl border border-line-strong bg-surface/97 p-6 shadow-2xl backdrop-blur-xl animate-pop md:p-8", wide ? "max-w-2xl" : "max-w-lg")}>
+    <div className={cn("max-h-full w-full overflow-y-auto rounded-3xl border border-line-strong bg-surface/97 p-6 shadow-2xl backdrop-blur-xl animate-pop md:p-7", wide ? "max-w-2xl" : "max-w-lg")}>
       {children}
     </div>
   );
