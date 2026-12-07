@@ -24,6 +24,8 @@ export type WatchVideo = {
   id: string; slug: string; title: string; video_url: string; video_url_fallback: string | null; duration_seconds: number;
   cover_url: string | null; subtitleLanguages: string[]; license: string; source_name: string;
   glossary: GlossaryEntry[];
+  /** Episódio de série: volta para a lista de episódios. */
+  back?: { href: string; label: string };
 };
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5];
@@ -261,8 +263,8 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-4">
-        <Link href={`/catalogo/${video.slug}`} className="inline-flex min-w-0 items-center gap-2 text-sm text-muted hover:text-ink">
-          <ArrowLeft className="h-4 w-4 shrink-0" /> <span className="truncate">{video.title}</span>
+        <Link href={video.back?.href ?? `/catalogo/${video.slug}`} className="inline-flex min-w-0 items-center gap-2 text-sm text-muted hover:text-ink">
+          <ArrowLeft className="h-4 w-4 shrink-0" /> <span className="truncate">{video.back?.label ?? video.title}</span>
         </Link>
         {session && (
           <span className="flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-xs text-muted" title="Tempo efetivo até a próxima pausa com perguntas">

@@ -153,7 +153,7 @@ export function VideoForm({ initial, categories, series }: { initial?: Record<st
       </Card>
 
       <Card className="p-5">
-        <CardHeader className="mb-4 p-0" title="Origem, licença e autorização" subtitle="Obrigatórios para publicar. Aparecem para o aluno na página do conteúdo." />
+        <CardHeader className="mb-4 p-0" title="Origem, licença e autorização" subtitle="Opcionais. Quando preenchidos, aparecem para o aluno na página do conteúdo." />
         <div className="grid gap-4 md:grid-cols-2">
           {input("source_name", "Fonte (ex.: Wikimedia Commons)")}
           {input("source_url", "Página de origem", { type: "url" })}

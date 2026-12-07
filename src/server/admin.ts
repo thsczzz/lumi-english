@@ -38,6 +38,9 @@ export const VideoInput = z.object({
 export type VideoInput = z.infer<typeof VideoInput>;
 
 export async function upsertVideo(input: VideoInput, id?: string) {
+  if (input.kind === "episode" && (!input.series_id || !input.episode_number)) {
+    throw new HttpError(400, "Para um episódio, escolha a série e informe o número do episódio.");
+  }
   const db = createAdminClient();
   const { series_id, season, episode_number, ...row } = input;
   const q = id ? db.from("videos").update(row).eq("id", id).select("id").single() : db.from("videos").insert(row).select("id").single();
@@ -48,7 +51,12 @@ export async function upsertVideo(input: VideoInput, id?: string) {
   }
   const videoId = data.id as string;
   if (input.kind === "episode" && series_id && episode_number) {
-    await db.from("video_episodes").upsert({ series_id, episode_id: videoId, season: season ?? 1, episode_number }, { onConflict: "episode_id" });
+    const { error: epErr } = await db.from("video_episodes").upsert({ series_id, episode_id: videoId, season: season ?? 1, episode_number }, { onConflict: "episode_id" });
+    if (epErr) {
+      throw new HttpError(epErr.code === "23505" ? 409 : 400, epErr.code === "23505"
+        ? `O conteúdo foi salvo, mas já existe o episódio ${episode_number} da temporada ${season ?? 1} nesta série. Troque o número e salve de novo.`
+        : `O conteúdo foi salvo, mas não deu para ligar à série: ${epErr.message}`);
+    }
   } else {
     await db.from("video_episodes").delete().eq("episode_id", videoId);
   }

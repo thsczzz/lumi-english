@@ -13,7 +13,11 @@ export type CatalogVideo = {
   license: string; source_name: string; is_demo: boolean; is_premium: boolean;
   progress: { position: number; pct: number; completed: boolean } | null;
   locked: boolean;
+  /** Só em séries: quantos episódios publicados ela tem. */
+  episode_count?: number;
 };
+
+export type SeriesEpisode = CatalogVideo & { season: number; episode_number: number };
 
 const VIDEO_COLS = "id,slug,title,description,kind,cefr_level,difficulty,duration_seconds,cover_url,audio_language,release_year,license,source_name,is_demo,is_premium,category_id,video_categories(id,slug,name),subtitles(language)";
 
@@ -34,17 +38,31 @@ function shape(row: Row, progress: Map<string, { position_seconds: number; compl
 export async function getCatalog(userId: string) {
   const db = createAdminClient();
   // Tudo em paralelo, inclusive o desempenho usado nas recomendações.
-  const [{ data: videos }, { data: progress }, { data: categories }, plan, stats] = await Promise.all([
+  const [{ data: videos }, { data: progress }, { data: categories }, plan, stats, { data: links }] = await Promise.all([
     db.from("videos").select(VIDEO_COLS).eq("is_published", true).order("created_at", { ascending: true }),
     db.from("viewing_progress").select("video_id,position_seconds,completed,last_watched_at,total_credited_seconds").eq("user_id", userId),
     db.from("video_categories").select("id,slug,name,sort_order").order("sort_order"),
     getUserPlan(userId),
     getSkillStats(userId),
+    db.from("video_episodes").select("series_id,episode_id,season,episode_number"),
   ]);
   const pmap = new Map((progress ?? []).map((p) => [p.video_id, p]));
   const premium = Boolean(plan.features.premium_catalog);
-  const list = ((videos ?? []) as unknown as Row[]).map((v) => shape(v, pmap, premium));
-  return { videos: list, categories: categories ?? [], plan, progress: progress ?? [], stats };
+  const all = ((videos ?? []) as unknown as Row[]).map((v) => shape(v, pmap, premium));
+  // Episódios ligados a uma série aparecem dentro da página da série, não soltos no catálogo.
+  const published = new Set(all.map((v) => v.id));
+  const counts = new Map<string, number>();
+  const inSeries = new Set<string>();
+  const episodes: { series_id: string; episode_id: string; season: number; episode_number: number }[] = [];
+  for (const l of links ?? []) {
+    if (!published.has(l.episode_id) || !published.has(l.series_id)) continue;
+    inSeries.add(l.episode_id);
+    episodes.push(l);
+    counts.set(l.series_id, (counts.get(l.series_id) ?? 0) + 1);
+  }
+  const list = all.filter((v) => !inSeries.has(v.id)).map((v) => (v.kind === "series" ? { ...v, episode_count: counts.get(v.id) ?? 0 } : v));
+  episodes.sort((a, b) => a.season - b.season || a.episode_number - b.episode_number);
+  return { videos: list, all, episodes, categories: categories ?? [], plan, progress: progress ?? [], stats };
 }
 
 /** Vídeo publicado + progresso do usuário + legendas (+ glossário) numa única consulta. */
@@ -53,6 +71,7 @@ export async function getVideoBySlug(userId: string, slug: string, opts: { gloss
   const cols = VIDEO_COLS.replace(",subtitles(language)", "") +
     ",video_url,video_url_fallback,source_url,license_url,attribution,authorization_notes" +
     ",subtitles(id,language,label,is_default),viewing_progress(video_id,position_seconds,completed,user_id)" +
+    ",video_episodes!episode_id(season,episode_number,series:videos!series_id(slug,title))" +
     (opts.glossary ? ",video_glossary(id,term,translation,context_meaning,part_of_speech,pronunciation,example_en,example_pt)" : "");
   const [{ data: v }, plan] = await Promise.all([
     db.from("videos").select(cols).eq("slug", slug).eq("is_published", true).eq("viewing_progress.user_id", userId).maybeSingle(),
@@ -65,13 +84,35 @@ export async function getVideoBySlug(userId: string, slug: string, opts: { gloss
   const pmap = new Map(prog.map((p) => [p.video_id, p]));
   const base = shape({ ...raw, subtitles: subs } as unknown as Row, pmap, Boolean(plan.features.premium_catalog));
   const glossary = ((raw.video_glossary as GlossaryRow[]) ?? []).sort((x, y) => y.term.length - x.term.length);
+  const epRaw = raw.video_episodes as unknown;
+  const ep = (Array.isArray(epRaw) ? epRaw[0] : epRaw) as { season: number; episode_number: number; series: { slug: string; title: string } | null } | undefined;
   return {
+    seriesInfo: ep?.series ? { slug: ep.series.slug, title: ep.series.title, season: ep.season, episode_number: ep.episode_number } : null,
     ...base,
     video_url: raw.video_url as string | null, video_url_fallback: raw.video_url_fallback as string | null, source_url: raw.source_url as string | null,
     license_url: raw.license_url as string | null, attribution: raw.attribution as string | null,
     subtitles: subs,
     glossary,
   };
+}
+
+/** Todos os episódios publicados de uma série, em ordem de temporada e número, com o progresso do usuário. */
+export async function getSeriesEpisodes(userId: string, seriesId: string): Promise<SeriesEpisode[]> {
+  const db = createAdminClient();
+  const [{ data: rows }, plan] = await Promise.all([
+    db.from("video_episodes").select(`season,episode_number,episode:videos!episode_id(${VIDEO_COLS},is_published)`).eq("series_id", seriesId)
+      .order("season").order("episode_number"),
+    getUserPlan(userId),
+  ]);
+  const eps = (rows ?? []).map((r) => ({ season: r.season as number, episode_number: r.episode_number as number, row: r.episode as unknown as (Row & { is_published?: boolean }) | null }))
+    .filter((r): r is { season: number; episode_number: number; row: Row } => Boolean(r.row?.is_published));
+  const ids = eps.map((e) => e.row.id);
+  const { data: progress } = ids.length
+    ? await db.from("viewing_progress").select("video_id,position_seconds,completed").eq("user_id", userId).in("video_id", ids)
+    : { data: [] };
+  const pmap = new Map((progress ?? []).map((p) => [p.video_id, p]));
+  const premium = Boolean(plan.features.premium_catalog);
+  return eps.map((e) => ({ ...shape(e.row, pmap, premium), season: e.season, episode_number: e.episode_number }));
 }
 
 /** Recomendações calculadas a partir do que getCatalog já trouxe (sem novas consultas). */

@@ -33,7 +33,7 @@ export function VideoCard({ video, size = "md" }: { video: CatalogVideo; size?: 
         {video.progress?.completed && (
           <span className="absolute right-2.5 top-2.5 flex items-center gap-1 rounded-md bg-black/70 px-2 py-0.5 text-[11px] font-semibold text-success"><CheckCircle2 className="h-3 w-3" /> Assistido</span>
         )}
-        <span className="absolute bottom-2.5 right-2.5 rounded-md bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold text-white">{formatDuration(video.duration_seconds)}</span>
+        <span className="absolute bottom-2.5 right-2.5 rounded-md bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold text-white">{video.kind === "series" ? `${video.episode_count ?? 0} ${video.episode_count === 1 ? "episódio" : "episódios"}` : formatDuration(video.duration_seconds)}</span>
         <span className="absolute inset-0 grid place-items-center opacity-0 transition group-hover:opacity-100">
           <span className="grid h-12 w-12 place-items-center rounded-full bg-primary/90 shadow-[var(--shadow-glow)]"><Play className="ml-0.5 h-5 w-5 fill-white" /></span>
         </span>
