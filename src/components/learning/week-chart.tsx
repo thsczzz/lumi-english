@@ -12,8 +12,8 @@ export function WeekChart({ days, goal }: { days: { day: string; minutes: number
         return (
           <div key={d.day} className="flex flex-1 flex-col items-center gap-2">
             <div className="relative flex h-28 w-full items-end justify-center">
-              <div className="absolute inset-x-0 border-t border-dashed border-white/10" style={{ bottom: `${(goal / max) * 100}%` }} />
-              <div title={`${d.minutes} min`} className={`w-full max-w-9 rounded-t-lg transition-all duration-700 ${hit ? "bg-gradient-to-t from-primary to-lilac" : d.minutes > 0 ? "bg-primary/45" : "bg-white/6"}`} style={{ height: `${Math.max(h, 4)}%` }} />
+              <div className="absolute inset-x-0 border-t border-dashed border-ink/15" style={{ bottom: `${(goal / max) * 100}%` }} />
+              <div title={`${d.minutes} min`} className={`w-full max-w-9 rounded-t-lg transition-all duration-700 ${hit ? "bg-primary" : d.minutes > 0 ? "bg-primary/45" : "bg-ink/[0.06]"}`} style={{ height: `${Math.max(h, 4)}%` }} />
             </div>
             <span className={`text-xs ${isToday ? "font-bold text-ink" : "text-subtle"}`}>{labels[date.getUTCDay()]}</span>
           </div>

@@ -1,14 +1,18 @@
 import { AppShell } from "@/components/layout/app-shell";
-import { requirePageUser } from "@/server/auth";
+import { redirect } from "next/navigation";
+import { getUser, requirePageUser } from "@/server/auth";
 import { getUserPlan } from "@/server/plans";
 import { createAdminClient } from "@/server/supabase/server";
 import { effectiveStreak, localDay } from "@/lib/gamification";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
-  const { profile } = await requirePageUser();
-  const [plan, { count }] = await Promise.all([
-    getUserPlan(profile.id),
-    createAdminClient().from("saved_vocabulary").select("id", { count: "exact", head: true }).eq("user_id", profile.id).lte("due_at", new Date().toISOString()),
+  const user = await getUser();
+  if (!user) redirect("/entrar");
+  // Perfil, plano e revisões pendentes saem juntos (uma ida ao banco em vez de três em fila).
+  const [{ profile }, plan, { count }] = await Promise.all([
+    requirePageUser(),
+    getUserPlan(user.id),
+    createAdminClient().from("saved_vocabulary").select("id", { count: "exact", head: true }).eq("user_id", user.id).lte("due_at", new Date().toISOString()),
   ]);
   return (
     <AppShell

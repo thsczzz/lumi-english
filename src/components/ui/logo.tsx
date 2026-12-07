@@ -1,17 +1,17 @@
 import Link from "next/link";
 import Image from "next/image";
 import { brand, MASCOT } from "@/config/brand";
+import { cn } from "@/lib/cn";
 
-export function Logo({ href = "/", compact }: { href?: string; compact?: boolean }) {
+/** Logotipo: o mascote + "Lumi" em serifa + "EN" no formato de uma legenda. */
+export function Logo({ href = "/", compact, onDark }: { href?: string; compact?: boolean; onDark?: boolean }) {
   return (
-    <Link href={href} className="group inline-flex items-center gap-2.5" aria-label={`${brand.name} — início`}>
-      <span className="grid h-9 w-9 place-items-center overflow-hidden rounded-xl bg-primary-soft ring-1 ring-primary/30 transition group-hover:ring-primary/60">
-        <Image src={MASCOT.happy} alt="" width={30} height={30} className="translate-y-0.5" />
-      </span>
+    <Link href={href} className="group inline-flex items-center gap-2" aria-label={`${brand.name} — início`}>
+      <Image src={MASCOT.wave} alt="" width={40} height={40} className="h-10 w-10 transition group-hover:-rotate-6" />
       {!compact && (
-        <span className="font-display text-xl font-bold tracking-tight">
-          {brand.name}
-          <span className="ml-1 align-super text-[10px] font-semibold text-lilac">EN</span>
+        <span className="flex items-center gap-1.5">
+          <span className={cn("font-display text-[1.6rem] leading-none", onDark ? "text-white" : "text-ink")}>{brand.name}</span>
+          <span className={cn("rounded px-1 py-px text-[10px] font-bold leading-tight", onDark ? "bg-marker text-ink" : "bg-ink text-white")}>EN</span>
         </span>
       )}
     </Link>

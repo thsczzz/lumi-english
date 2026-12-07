@@ -8,9 +8,10 @@ export const metadata = { title: "Catálogo" };
 
 export default async function CatalogPage() {
   const { profile } = await requirePageUser();
-  const { videos, categories } = await getCatalog(profile.id);
+  const catalog = await getCatalog(profile.id);
+  const { videos, categories } = catalog;
   const level = profile.cefr_level ?? "A1";
-  const recommended = await getRecommendations(profile.id, level, videos);
+  const recommended = getRecommendations(level, catalog);
   return (
     <div className="space-y-6 animate-fade-up">
       <div>

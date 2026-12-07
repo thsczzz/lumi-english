@@ -4,7 +4,7 @@ Aplicativo (SaaS) para aprender inglês assistindo filmes, séries e vídeos. A 
 
 O app **não usa inteligência artificial** nem depende de nenhuma API paga: todo o conteúdo pedagógico é cadastrado pelo administrador.
 
-> "Lumi" é um nome provisório. Para trocar a marca, edite `src/config/brand.ts` e as imagens em `public/mascot/`.
+> "Lumi" é um nome provisório. Para trocar a marca, edite `src/config/brand.ts`, as cores e fontes em `src/app/globals.css` (bloco `@theme`) e `src/app/layout.tsx`, e as imagens em `public/mascot/`.
 
 ## Sumário
 
@@ -79,6 +79,8 @@ Cole no `.env.local` os valores mostrados pelo `supabase start` (API URL, anon k
 npm run catalog:import            # importa os 10 títulos licenciados, legendas, perguntas e glossários de data/content
 npm run dev                       # abre em http://localhost:3000
 ```
+
+**Para usar o app no dia a dia, rode a versão otimizada**: `npm run local` (gera o build e abre em <http://localhost:3000>). O `npm run dev` recompila cada página na primeira vez que você abre, então é bem mais lento; use-o só enquanto estiver mexendo no código.
 
 Os e-mails do ambiente local (confirmação, recuperação de senha) aparecem em <http://127.0.0.1:54324>.
 

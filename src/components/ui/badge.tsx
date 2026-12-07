@@ -3,12 +3,12 @@ import { CEFR_INFO, type Cefr } from "@/lib/cefr";
 
 type Tone = "default" | "primary" | "success" | "warning" | "danger" | "blue";
 const tones: Record<Tone, string> = {
-  default: "bg-white/6 text-muted border-line",
+  default: "bg-ink/[0.06] text-muted border-line",
   primary: "bg-primary-soft text-lilac border-primary/30",
   success: "bg-success/10 text-success border-success/25",
   warning: "bg-warning/10 text-warning border-warning/25",
-  danger: "bg-ukred/10 text-[#ff7a86] border-ukred/30",
-  blue: "bg-ukblue/12 text-[#9fb1ff] border-ukblue/30",
+  danger: "bg-ukred/10 text-ukred border-ukred/30",
+  blue: "bg-primary-soft text-ukblue border-ukblue/25",
 };
 
 export function Badge({ tone = "default", className, children }: { tone?: Tone; className?: string; children: React.ReactNode }) {
@@ -16,12 +16,12 @@ export function Badge({ tone = "default", className, children }: { tone?: Tone; 
 }
 
 const levelTone: Record<Cefr, string> = {
-  A1: "bg-[#2a2547] text-[#cfc9ff]",
-  A2: "bg-[#2f2858] text-[#cfc9ff]",
-  B1: "bg-[#3a2f74] text-white",
-  B2: "bg-[#4a3a9a] text-white",
+  A1: "bg-[#dfe6fb] text-[#1f339a]",
+  A2: "bg-[#c4d1f8] text-[#1f339a]",
+  B1: "bg-[#8ea6f0] text-[#0f1a52]",
+  B2: "bg-primary text-white",
   C1: "bg-primary-strong text-white",
-  C2: "bg-primary text-white",
+  C2: "bg-ink text-marker",
 };
 
 export function LevelBadge({ level, withName, className }: { level: Cefr; withName?: boolean; className?: string }) {

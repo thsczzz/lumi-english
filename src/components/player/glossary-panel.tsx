@@ -58,8 +58,8 @@ export function GlossaryPanel({ entry, line, videoId, onClose }: { entry: Glossa
           )}
         </div>
         <div className="flex gap-1">
-          <button onClick={() => speak(entry.term)} className="rounded-lg p-2 text-muted hover:bg-white/5 hover:text-ink" aria-label="Ouvir pronúncia"><Volume2 className="h-5 w-5" /></button>
-          <button onClick={onClose} className="rounded-lg p-2 text-muted hover:bg-white/5 hover:text-ink" aria-label="Fechar"><X className="h-5 w-5" /></button>
+          <button onClick={() => speak(entry.term)} className="rounded-lg p-2 text-muted hover:bg-ink/5 hover:text-ink" aria-label="Ouvir pronúncia"><Volume2 className="h-5 w-5" /></button>
+          <button onClick={onClose} className="rounded-lg p-2 text-muted hover:bg-ink/5 hover:text-ink" aria-label="Fechar"><X className="h-5 w-5" /></button>
         </div>
       </div>
       <div className="mt-4 space-y-3 text-sm">

@@ -6,13 +6,13 @@ import { Spinner } from "./spinner";
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "outline";
 type Size = "sm" | "md" | "lg" | "icon";
 
-const base = "inline-flex shrink-0 items-center whitespace-nowrap justify-center gap-2 rounded-xl font-semibold transition-all duration-150 disabled:opacity-50 disabled:pointer-events-none select-none active:scale-[0.98]";
+const base = "inline-flex shrink-0 items-center whitespace-nowrap justify-center gap-2 rounded-xl font-semibold transition-[transform,box-shadow,background-color,color] duration-100 disabled:opacity-50 disabled:pointer-events-none select-none";
 const variants: Record<Variant, string> = {
-  primary: "bg-primary text-white hover:bg-primary-hover shadow-[var(--shadow-glow)]",
-  secondary: "bg-surface-3 text-ink hover:bg-[#2e2846]",
-  outline: "border border-line-strong text-ink hover:bg-white/5",
-  ghost: "text-muted hover:text-ink hover:bg-white/5",
-  danger: "bg-ukred/90 text-white hover:bg-ukred",
+  primary: "bg-primary text-white hover:bg-primary-hover shadow-[0_3px_0_var(--color-primary-strong)] active:translate-y-[2px] active:shadow-[0_1px_0_var(--color-primary-strong)]",
+  secondary: "border border-line-strong bg-surface text-ink shadow-[0_2px_0_var(--color-line-strong)] hover:bg-surface-2 active:translate-y-[2px] active:shadow-none",
+  outline: "border border-line-strong text-ink hover:bg-ink/5",
+  ghost: "text-muted hover:text-ink hover:bg-ink/5",
+  danger: "bg-ukred text-white shadow-[0_3px_0_#8f1422] hover:bg-[#bd2333] active:translate-y-[2px] active:shadow-[0_1px_0_#8f1422]",
 };
 const sizes: Record<Size, string> = {
   sm: "h-9 px-3 text-sm",

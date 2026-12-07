@@ -223,7 +223,7 @@ export function QuestionManager({ videoId, questions, cues, intervalSeconds, max
                 <Input value={o} onChange={(e) => setOpt(i, e.target.value)} placeholder={i < 2 ? "Obrigatória" : "Opcional"} />
               </label>
             ))}
-            {(errors.correct_index || errors.options) && <p className="text-sm text-[#ff7a86]">{errors.correct_index ?? errors.options}</p>}
+            {(errors.correct_index || errors.options) && <p className="text-sm text-ukred">{errors.correct_index ?? errors.options}</p>}
           </fieldset>
           <Field label="Explicação da resposta (em português)" htmlFor="q-exp" error={errors.explanation_pt}>
             <Textarea id="q-exp" rows={3} value={form.explanation_pt} onChange={(e) => setForm({ ...form, explanation_pt: e.target.value })} required />
@@ -235,7 +235,7 @@ export function QuestionManager({ videoId, questions, cues, intervalSeconds, max
             <Field label="Exemplo em inglês (opcional)" htmlFor="q-exen"><Input id="q-exen" value={form.ex_en} onChange={(e) => setForm({ ...form, ex_en: e.target.value })} /></Field>
             <Field label="Tradução do exemplo" htmlFor="q-expt"><Input id="q-expt" value={form.ex_pt} onChange={(e) => setForm({ ...form, ex_pt: e.target.value })} /></Field>
           </div>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-[#7d6cf7]" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} /> Ativa (aparece para os alunos)</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-[#3a5bdc]" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} /> Ativa (aparece para os alunos)</label>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancelar</Button>
             <Button type="submit" loading={busy}>Salvar pergunta</Button>

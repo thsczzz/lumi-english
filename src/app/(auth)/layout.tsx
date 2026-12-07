@@ -5,17 +5,16 @@ import { brand } from "@/config/brand";
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
-      <aside className="relative hidden overflow-hidden border-r border-line bg-surface lg:flex lg:flex-col lg:justify-between lg:p-12">
-        <div className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-primary/25 blur-[120px]" />
-        <Logo />
+      <aside className="relative hidden overflow-hidden bg-ink text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
+        <Logo onDark />
         <div className="relative">
-          <Mascot variant="music" size={260} float priority />
-          <h2 className="mt-8 max-w-md font-display text-4xl font-bold leading-tight tracking-tight">
-            Assista. Pause. <span className="text-lilac">Aprenda.</span>
+          <Mascot variant="happy" size={260} float priority />
+          <h2 className="mt-8 max-w-md font-display text-5xl leading-[1.2]">
+            Assista. Pause. <span className="rounded bg-marker px-1.5 text-ink">Aprenda.</span>
           </h2>
-          <p className="mt-3 max-w-md text-muted">{brand.tagline}</p>
+          <p className="mt-4 max-w-md text-white/70">{brand.tagline}</p>
         </div>
-        <p className="text-xs text-subtle">Conteúdos de domínio público e Creative Commons, com licença identificada.</p>
+        <p className="text-xs text-white/45">Conteúdos de domínio público e Creative Commons, com licença identificada.</p>
       </aside>
       <main id="conteudo" className="flex flex-col items-center justify-center px-5 py-10">
         <div className="mb-8 lg:hidden"><Logo /></div>

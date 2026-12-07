@@ -54,7 +54,7 @@ export default async function PlansPage() {
           const pl = (limits ?? []).filter((l) => l.plan_id === p.id);
           const premium = p.id !== "free";
           return (
-            <div key={p.id} className={cn("relative rounded-3xl border p-6", premium ? "border-primary/50 bg-gradient-to-b from-primary/15 to-surface" : "border-line bg-surface")}>
+            <div key={p.id} className={cn("relative rounded-3xl border p-6", premium ? "border-2 border-ink bg-surface shadow-[6px_6px_0_var(--color-primary)]" : "border-line bg-surface")}>
               {premium && <Crown className="absolute right-6 top-6 h-6 w-6 text-warning" />}
               <h2 className="font-display text-2xl font-bold">{p.name}</h2>
               <p className="mt-1 text-sm text-muted">{p.description}</p>

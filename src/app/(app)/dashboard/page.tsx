@@ -27,7 +27,7 @@ export default async function DashboardPage() {
   const { profile } = await requirePageUser();
   const [d, catalog] = await Promise.all([getDashboard(profile), getCatalog(profile.id)]);
   const level = profile.cefr_level ?? "A1";
-  const recs = await getRecommendations(profile.id, level, catalog.videos);
+  const recs = getRecommendations(level, catalog);
   const goalPct = Math.round((d.todayMinutes / d.dailyGoal) * 100);
   const first = profile.full_name.split(" ")[0];
 
@@ -41,12 +41,11 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-8 animate-fade-up">
       {/* Saudação */}
-      <section className="relative overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-surface-2 via-surface to-surface p-6 md:p-8">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-primary/25 blur-[90px]" />
+      <section className="ruled relative overflow-hidden rounded-3xl border-2 border-ink bg-surface p-6 shadow-[6px_6px_0_var(--color-ink)] md:p-8">
         <div className="relative flex flex-col gap-6 md:flex-row md:items-center">
           <div className="flex-1">
             <p className="text-sm text-muted">{greeting(profile.timezone)}{first ? "," : ""}</p>
-            <h1 className="mt-1 font-display text-3xl font-bold tracking-tight md:text-4xl">{first || "Que bom te ver"} 👋</h1>
+            <h1 className="mb-3 mt-1 font-display text-4xl md:text-5xl"><span className="marker">{first || "Que bom te ver"}</span></h1>
             <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted">
               <LevelBadge level={level} withName />
               <span className="text-subtle">•</span>
@@ -65,12 +64,12 @@ export default async function DashboardPage() {
               <span className="text-xs text-muted">Meta de hoje</span>
             </div>
             <div className="flex flex-col items-center gap-1.5">
-              <div className="grid h-[88px] w-[88px] place-items-center rounded-full border border-ukred/30 bg-ukred/10">
+              <div className="grid h-[88px] w-[88px] place-items-center rounded-full border-2 border-ukred/40 bg-surface">
                 <span className="text-center"><Flame className="mx-auto h-6 w-6 text-ukred" /><span className="font-display text-xl font-bold">{d.streak}</span></span>
               </div>
               <span className="text-xs text-muted">{d.streak === 1 ? "dia seguido" : "dias seguidos"}</span>
             </div>
-            <Mascot variant={goalPct >= 100 ? "music" : "wave"} size={110} className="hidden lg:block" float />
+            <Mascot variant={goalPct >= 100 ? "laugh" : "wave"} size={110} className="hidden lg:block" float />
           </div>
         </div>
       </section>
@@ -79,10 +78,10 @@ export default async function DashboardPage() {
 
       {/* Continuar */}
       {d.lastWatched && !d.lastWatched.completed ? (
-        <Link href={`/assistir/${d.lastWatched.slug}`} className="group flex items-center gap-4 overflow-hidden rounded-2xl border border-line bg-surface p-3 transition hover:border-primary/40">
+        <Link href={`/assistir/${d.lastWatched.slug}`} className="group flex items-center gap-4 overflow-hidden rounded-2xl border border-line bg-surface p-3 shadow-[var(--shadow-card)] transition hover:-translate-y-0.5 hover:border-ink hover:shadow-[4px_4px_0_var(--color-ink)]">
           {d.lastWatched.cover_url && <CoverImage src={d.lastWatched.cover_url} className="h-20 w-36 shrink-0 rounded-xl object-cover" />}
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase tracking-wider text-lilac">Continuar assistindo</p>
+            <span className="caption-tag">Continuar assistindo</span>
             <p className="mt-1 truncate font-display text-lg font-semibold">{d.lastWatched.title}</p>
             <ProgressBar value={(d.lastWatched.position / Math.max(1, d.lastWatched.duration_seconds)) * 100} className="mt-2 max-w-md" />
           </div>
@@ -94,8 +93,8 @@ export default async function DashboardPage() {
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Estatísticas">
         {stats.map(({ icon: Icon, label, value, hint }) => (
           <Card key={label} className="p-4">
-            <Icon className="h-5 w-5 text-lilac" />
-            <p className="mt-3 font-display text-2xl font-bold">{value}</p>
+            <Icon className="h-5 w-5 text-primary" />
+            <p className="mt-3 font-display text-3xl">{value}</p>
             <p className="text-xs text-muted">{label}{hint ? <span className="text-subtle"> · {hint}</span> : null}</p>
           </Card>
         ))}

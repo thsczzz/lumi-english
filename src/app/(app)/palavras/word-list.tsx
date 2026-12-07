@@ -26,7 +26,7 @@ export function WordList({ words }: { words: Word[] }) {
     (filter === "all" || (filter === "due" ? new Date(w.due_at).getTime() <= now : w.learned))), [words, q, filter, removed, now]);
 
   if (!words.length) {
-    return <EmptyState title="Nenhuma palavra salva ainda" description="Durante um vídeo, clique numa palavra sublinhada da legenda e toque em “Salvar em Minhas palavras”." mascot="music" action={<ButtonLink href="/catalogo">Escolher um vídeo</ButtonLink>} />;
+    return <EmptyState title="Nenhuma palavra salva ainda" description="Durante um vídeo, clique numa palavra sublinhada da legenda e toque em “Salvar em Minhas palavras”." mascot="laugh" action={<ButtonLink href="/catalogo">Escolher um vídeo</ButtonLink>} />;
   }
   const due = words.filter((w) => new Date(w.due_at).getTime() <= now).length;
 
@@ -43,7 +43,7 @@ export function WordList({ words }: { words: Word[] }) {
   }
 
   const tab = (k: typeof filter, label: string) => (
-    <button onClick={() => setFilter(k)} className={cn("rounded-full px-3.5 py-1.5 text-sm font-medium", filter === k ? "bg-primary text-white" : "text-muted hover:bg-white/5")}>{label}</button>
+    <button onClick={() => setFilter(k)} className={cn("rounded-full px-3.5 py-1.5 text-sm font-medium", filter === k ? "bg-primary text-white" : "text-muted hover:bg-ink/5")}>{label}</button>
   );
 
   return (
@@ -77,7 +77,7 @@ export function WordList({ words }: { words: Word[] }) {
                     </div>
                     <p className="mt-0.5 text-lilac">{w.translation}</p>
                   </div>
-                  <button onClick={() => remove(w)} className="rounded-lg p-1.5 text-subtle opacity-60 hover:bg-white/5 hover:text-ukred group-hover:opacity-100" aria-label={`Remover ${w.term}`}><Trash2 className="h-4 w-4" /></button>
+                  <button onClick={() => remove(w)} className="rounded-lg p-1.5 text-subtle opacity-60 hover:bg-ink/5 hover:text-ukred group-hover:opacity-100" aria-label={`Remover ${w.term}`}><Trash2 className="h-4 w-4" /></button>
                 </div>
                 {w.context_meaning && <p className="mt-2 text-sm text-muted">{w.context_meaning}</p>}
                 {w.example_en && <p className="mt-3 rounded-xl bg-surface-2 px-3 py-2 text-sm"><span className="italic" lang="en">{w.example_en}</span>{w.example_pt && <span className="block text-muted">{w.example_pt}</span>}</p>}

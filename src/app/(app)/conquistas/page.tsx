@@ -27,8 +27,8 @@ export default async function AchievementsPage() {
   const lvl = progressLevel(profile.xp);
   return (
     <div className="space-y-8 animate-fade-up">
-      <section className="flex flex-col items-center gap-6 rounded-3xl border border-line bg-gradient-to-br from-surface-2 to-surface p-6 md:flex-row md:p-8">
-        <Mascot variant="music" size={130} float />
+      <section className="flex flex-col items-center gap-6 rounded-3xl border-2 border-ink bg-surface p-6 shadow-[6px_6px_0_var(--color-ink)] md:flex-row md:p-8">
+        <Mascot variant="laugh" size={130} float />
         <div className="flex-1 text-center md:text-left">
           <h1 className="font-display text-3xl font-bold tracking-tight">Conquistas</h1>
           <p className="mt-1 text-muted">{unlocked.size} de {all?.length ?? 0} desbloqueadas · Nível de progresso {lvl.level} · {profile.xp} XP</p>
@@ -45,9 +45,9 @@ export default async function AchievementsPage() {
           const at = unlocked.get(a.id);
           const value = Math.min(m[a.metric] ?? 0, a.threshold);
           return (
-            <li key={a.id} className={cn("relative overflow-hidden rounded-2xl border p-5", at ? "border-warning/30 bg-gradient-to-br from-warning/10 to-surface" : "border-line bg-surface")}>
+            <li key={a.id} className={cn("relative overflow-hidden rounded-2xl border p-5", at ? "border-ink bg-[#fff6d6] shadow-[3px_3px_0_var(--color-ink)]" : "border-line bg-surface")}>
               <div className="flex items-start gap-4">
-                <span className={cn("grid h-12 w-12 shrink-0 place-items-center rounded-xl", at ? "bg-warning/20 text-warning" : "bg-white/5 text-subtle")}><Icon className="h-6 w-6" /></span>
+                <span className={cn("grid h-12 w-12 shrink-0 place-items-center rounded-xl", at ? "bg-warning/20 text-warning" : "bg-ink/5 text-subtle")}><Icon className="h-6 w-6" /></span>
                 <div className="min-w-0 flex-1">
                   <p className="font-display font-semibold">{a.title}</p>
                   <p className="mt-0.5 text-sm text-muted">{a.description}</p>

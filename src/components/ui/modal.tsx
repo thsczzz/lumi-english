@@ -21,7 +21,7 @@ export function Modal({ open, onClose, title, children, className, dismissable =
           <div className="mb-4 flex items-center justify-between gap-4">
             {title ? <h2 className="font-display text-xl font-semibold">{title}</h2> : <span />}
             {dismissable && (
-              <button onClick={onClose} aria-label="Fechar" className="rounded-lg p-1.5 text-subtle hover:bg-white/5 hover:text-ink"><X className="h-5 w-5" /></button>
+              <button onClick={onClose} aria-label="Fechar" className="rounded-lg p-1.5 text-subtle hover:bg-ink/5 hover:text-ink"><X className="h-5 w-5" /></button>
             )}
           </div>
         )}

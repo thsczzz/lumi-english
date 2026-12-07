@@ -11,9 +11,9 @@ export const brand = {
 } as const;
 
 export const MASCOT = {
-  happy: "/mascot/happy.webp",
-  wave: "/mascot/wave.webp",
-  music: "/mascot/music.webp",
-  sleep: "/mascot/sleep.webp",
+  happy: "/mascot/lumi-happy.webp",
+  wave: "/mascot/lumi-wave.webp",
+  laugh: "/mascot/lumi-laugh.webp",
+  sleep: "/mascot/lumi-sleep.webp",
 } as const;
 export type MascotVariant = keyof typeof MASCOT;

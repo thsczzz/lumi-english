@@ -13,7 +13,7 @@ export function VideoCard({ video, size = "md" }: { video: CatalogVideo; size?: 
   return (
     <Link
       href={`/catalogo/${video.slug}`}
-      className={cn("group relative block shrink-0 overflow-hidden rounded-2xl border border-line bg-surface-2 transition duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-[var(--shadow-glow)]",
+      className={cn("group relative block shrink-0 overflow-hidden rounded-2xl border border-line bg-surface-2 transition duration-300 shadow-[var(--shadow-card)] hover:-translate-y-1 hover:border-ink hover:shadow-[4px_4px_0_var(--color-ink)]",
         size === "lg" ? "w-[300px] sm:w-[340px]" : "w-[240px] sm:w-[270px]")}
     >
       <div className="relative aspect-video overflow-hidden bg-surface-3">
@@ -33,7 +33,7 @@ export function VideoCard({ video, size = "md" }: { video: CatalogVideo; size?: 
         {video.progress?.completed && (
           <span className="absolute right-2.5 top-2.5 flex items-center gap-1 rounded-md bg-black/70 px-2 py-0.5 text-[11px] font-semibold text-success"><CheckCircle2 className="h-3 w-3" /> Assistido</span>
         )}
-        <span className="absolute bottom-2.5 right-2.5 rounded-md bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold">{formatDuration(video.duration_seconds)}</span>
+        <span className="absolute bottom-2.5 right-2.5 rounded-md bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold text-white">{formatDuration(video.duration_seconds)}</span>
         <span className="absolute inset-0 grid place-items-center opacity-0 transition group-hover:opacity-100">
           <span className="grid h-12 w-12 place-items-center rounded-full bg-primary/90 shadow-[var(--shadow-glow)]"><Play className="ml-0.5 h-5 w-5 fill-white" /></span>
         </span>
@@ -69,13 +69,16 @@ export function VideoRow({ title, subtitle, videos, size }: { title: string; sub
   );
 }
 
-/** Capa substituta quando a imagem não existe ou não carrega: gradiente com o título. */
+/** Capa substituta quando a imagem não existe ou não carrega: cartão com o título. */
 function CoverFallback({ title, seed }: { title: string; seed: string }) {
+  // Paleta da marca: cobalto, marinho, vermelho e mostarda, escolhida pelo slug.
+  const palette = [["#3a5bdc", "#1f339a"], ["#151a36", "#2a3470"], ["#d22b3c", "#7d1420"], ["#2c4bc8", "#151a36"], ["#b86e00", "#5c3700"]];
   let h = 0;
-  for (const c of seed) h = (h * 31 + c.charCodeAt(0)) % 360;
+  for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const [a, b] = palette[h % palette.length];
   return (
-    <div className="flex h-full items-center justify-center p-6 text-center" style={{ background: `linear-gradient(135deg, hsl(${h} 55% 32%), hsl(${(h + 60) % 360} 50% 16%))` }}>
-      <span className="text-lg font-bold leading-tight text-white/90 drop-shadow">{title}</span>
+    <div className="flex h-full items-center justify-center p-6 text-center" style={{ background: `linear-gradient(140deg, ${a}, ${b})` }}>
+      <span className="font-display text-xl leading-tight text-white">{title}</span>
     </div>
   );
 }

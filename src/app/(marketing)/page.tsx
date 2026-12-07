@@ -1,23 +1,52 @@
 import Link from "next/link";
-import { Play, PauseCircle, Brain, BookMarked, MessageCircle, Trophy, Subtitles, ShieldCheck } from "lucide-react";
+import { Subtitles, BookMarked, Target, Flame, ShieldCheck, Volume2, Pause } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { ButtonLink } from "@/components/ui/button";
 import { Mascot } from "@/components/mascot/mascot";
 import { brand } from "@/config/brand";
 import { getUser } from "@/server/auth";
 
+/** Moldura de player com uma fala real de Tears of Steel e o cartão do glossário aberto. */
+function PlayerScene() {
+  return (
+    <div className="relative mx-auto w-full max-w-[560px] pb-10 pr-6">
+      <div className="relative aspect-video overflow-hidden rounded-2xl bg-[#0d1024] shadow-[8px_8px_0_var(--color-ink)]">
+        <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_70%_20%,#2b3f9e_0%,#141a3d_55%,#0d1024_100%)]" />
+        <div className="absolute left-4 top-4 flex items-center gap-2 text-[11px] font-semibold text-white/70">
+          <span className="grid h-6 w-6 place-items-center rounded-full bg-white/15"><Pause className="h-3 w-3 fill-white text-white" /></span>
+          Tears of Steel · 3:13
+        </div>
+        <div className="absolute inset-x-0 bottom-9 flex justify-center px-4">
+          <p className="rounded-md bg-black/80 px-3 py-1.5 text-center text-[15px] font-semibold text-white sm:text-lg" lang="en">
+            Of course you&apos;re ready, you&apos;re a{" "}
+            <span className="rounded bg-marker px-1 text-ink">rockstar</span>.
+          </p>
+        </div>
+        <div className="absolute inset-x-4 bottom-4 h-1 rounded-full bg-white/20"><div className="h-full w-[27%] rounded-full bg-primary" /></div>
+      </div>
+      <div className="absolute -bottom-2 right-0 w-56 rotate-[2deg] rounded-xl border-2 border-ink bg-surface p-3.5 shadow-[4px_4px_0_var(--color-ink)] sm:w-64">
+        <div className="flex items-start justify-between">
+          <div>
+            <p className="font-display text-xl leading-tight">rockstar</p>
+            <p className="text-xs text-subtle">substantivo (informal)</p>
+          </div>
+          <Volume2 className="h-4 w-4 text-primary" />
+        </div>
+        <p className="mt-2 text-sm font-semibold">fera, gênio (elogio)</p>
+        <p className="mt-0.5 text-xs text-muted">Elogio para encorajar alguém.</p>
+      </div>
+      <Mascot variant="happy" size={150} className="absolute -left-10 -top-14 hidden -rotate-6 sm:block" priority />
+    </div>
+  );
+}
+
 export default async function Landing() {
   const user = await getUser();
-  const steps = [
-    { icon: Play, title: "Escolha um vídeo", text: "Filmes, curtas e documentários em inglês, organizados por nível e categoria." },
-    { icon: PauseCircle, title: "A cada 10 minutos, uma pausa", text: "O Lumi conta só o tempo que você realmente assistiu e pausa para perguntas sobre o trecho." },
-    { icon: Brain, title: "Correção na hora", text: "Explicações em português, a estrutura usada na fala e exemplos de outras situações." },
-  ];
   const features = [
-    { icon: Subtitles, title: "Glossário na legenda", text: "As palavras importantes da cena ficam sublinhadas: toque para ver tradução, sentido e exemplo." },
-    { icon: BookMarked, title: "Revisão espaçada", text: "As palavras salvas voltam no momento certo para você não esquecer." },
-    { icon: MessageCircle, title: "Perguntas por habilidade", text: "Vocabulário, listening, gramática, interpretação e expressões, com foco no que você mais erra." },
-    { icon: Trophy, title: "Sequência, XP e conquistas", text: "Metas diárias e medalhas para manter o ritmo, sem perder o foco no inglês." },
+    { icon: Subtitles, title: "Glossário dentro da legenda", text: "As palavras importantes da cena vêm marcadas. Um toque mostra tradução, sentido naquela fala, pronúncia e exemplo." },
+    { icon: Target, title: "Perguntas sobre o que você ouviu", text: "Vocabulário, listening, gramática, interpretação e expressões, sempre sobre o trecho que já passou." },
+    { icon: BookMarked, title: "Suas palavras voltam na hora certa", text: "Revisão espaçada: quanto melhor você lembra, mais tempo a palavra demora para voltar." },
+    { icon: Flame, title: "Ritmo de todo dia", text: "Meta diária, sequência de dias, XP e conquistas para manter o hábito." },
   ];
   return (
     <div className="min-h-dvh">
@@ -34,52 +63,60 @@ export default async function Landing() {
           )}
         </nav>
       </header>
+
       <main id="conteudo">
-        <section className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pb-20 pt-10 md:grid-cols-[1.15fr_1fr] md:pt-16">
-          <div className="pointer-events-none absolute right-0 top-10 h-96 w-96 rounded-full bg-primary/30 blur-[140px]" />
-          <div className="relative animate-fade-up">
-            <p className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary-soft px-3 py-1 text-xs font-semibold text-lilac">
-              <span className="h-1.5 w-1.5 rounded-full bg-ukred" /> Inglês com séries e filmes
-            </p>
-            <h1 className="mt-5 font-display text-5xl font-bold leading-[1.05] tracking-tight md:text-6xl">
-              O entretenimento é o meio.<br /><span className="bg-gradient-to-r from-primary via-lilac to-white bg-clip-text text-transparent">O inglês é o resultado.</span>
+        <section className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-8 md:grid-cols-[1fr_1.05fr] md:pt-14">
+          <div className="animate-fade-up">
+            <span className="caption-tag">[ inglês com filmes e séries ]</span>
+            <h1 className="mt-5 font-display text-[2.7rem] leading-[1.04] text-balance md:text-[3.6rem]">
+              Assista. Pause. <span className="marker">Entenda</span> cada fala.
             </h1>
-            <p className="mt-5 max-w-xl text-lg text-muted">{brand.tagline} As perguntas são sobre o trecho que você acabou de ver, e o Lumi dá mais atenção ao que você mais erra.</p>
+            <p className="mt-5 max-w-xl text-lg text-muted">{brand.tagline} As palavras difíceis vêm explicadas na própria legenda.</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <ButtonLink href={user ? "/dashboard" : "/cadastro"} size="lg">{user ? "Continuar aprendendo" : "Começar grátis"}</ButtonLink>
-              <ButtonLink href="#como-funciona" variant="outline" size="lg">Como funciona</ButtonLink>
+              <ButtonLink href="#como-funciona" variant="secondary" size="lg">Como funciona</ButtonLink>
             </div>
-            <p className="mt-4 text-xs text-subtle">Teste de nível gratuito · Do A1 ao C2</p>
+            <p className="mt-4 text-sm text-subtle">Teste de nível gratuito · do A1 ao C2</p>
           </div>
-          <div className="relative flex justify-center">
-            <Mascot variant="happy" size={380} float priority />
-          </div>
+          <PlayerScene />
         </section>
 
-        <section id="como-funciona" className="border-y border-line bg-surface/50">
+        <section id="como-funciona" className="bg-ink text-white">
           <div className="mx-auto max-w-6xl px-5 py-20">
-            <h2 className="font-display text-3xl font-bold tracking-tight md:text-4xl">Como funciona</h2>
-            <div className="mt-10 grid gap-5 md:grid-cols-3">
-              {steps.map(({ icon: Icon, title, text }, i) => (
-                <div key={title} className="rounded-3xl border border-line bg-surface p-6">
-                  <div className="flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-primary-soft text-lilac"><Icon className="h-5 w-5" /></span><span className="font-display text-sm font-bold text-subtle">0{i + 1}</span></div>
-                  <h3 className="mt-5 font-display text-xl font-semibold">{title}</h3>
-                  <p className="mt-2 text-muted">{text}</p>
-                </div>
-              ))}
+            <h2 className="font-display text-3xl md:text-4xl">Dez minutos de filme, uma pausa para praticar</h2>
+            <p className="mt-3 max-w-2xl text-white/70">O Lumi conta só o tempo que você realmente assistiu. Avançar o vídeo não conta.</p>
+            <div className="mt-12">
+              <div className="relative h-2 rounded-full bg-white/15">
+                <div className="absolute inset-y-0 left-0 w-[48%] rounded-full bg-primary" />
+                <span className="absolute left-[48%] top-1/2 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-4 border-ink bg-marker text-ink"><Pause className="h-4 w-4 fill-ink" /></span>
+              </div>
+              <div className="mt-3 flex justify-between text-xs text-white/50"><span>0:00</span><span className="pl-6">10:00</span><span>20:00</span></div>
             </div>
+            <ol className="mt-12 grid gap-8 md:grid-cols-3">
+              {[
+                ["Escolha um vídeo", "Filmes, curtas e documentários com licença para exibição, organizados por nível."],
+                ["Responda sobre a cena", "Três a cinco perguntas sobre o trecho que você acabou de ver, citando a fala original."],
+                ["Entenda o porquê", "Explicação em português, a estrutura da frase e exemplos. Depois o filme continua de onde parou."],
+              ].map(([t, d], i) => (
+                <li key={t} className="border-t border-white/15 pt-5">
+                  <span className="font-display text-4xl text-marker">{i + 1}</span>
+                  <h3 className="mt-2 text-lg font-semibold">{t}</h3>
+                  <p className="mt-1 text-white/65">{d}</p>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
 
         <section className="mx-auto max-w-6xl px-5 py-20">
-          <div className="grid items-center gap-12 md:grid-cols-[1fr_1.2fr]">
-            <div className="flex justify-center"><Mascot variant="music" size={300} /></div>
+          <div className="grid items-center gap-12 md:grid-cols-[0.8fr_1.2fr]">
+            <div className="flex justify-center"><Mascot variant="laugh" size={280} /></div>
             <div>
-              <h2 className="font-display text-3xl font-bold tracking-tight md:text-4xl">Como ter um professor que assistiu junto com você</h2>
-              <div className="mt-8 grid gap-4 sm:grid-cols-2">
+              <h2 className="font-display text-3xl md:text-4xl">Um professor que assistiu <span className="marker">junto com você</span></h2>
+              <div className="mt-8 grid gap-x-8 gap-y-7 sm:grid-cols-2">
                 {features.map(({ icon: Icon, title, text }) => (
                   <div key={title}>
-                    <Icon className="h-6 w-6 text-lilac" />
+                    <span className="grid h-10 w-10 place-items-center rounded-lg border-2 border-ink bg-surface shadow-[2px_2px_0_var(--color-ink)]"><Icon className="h-5 w-5 text-primary" /></span>
                     <h3 className="mt-3 font-semibold">{title}</h3>
                     <p className="mt-1 text-sm text-muted">{text}</p>
                   </div>
@@ -90,18 +127,20 @@ export default async function Landing() {
         </section>
 
         <section className="mx-auto max-w-6xl px-5 pb-20">
-          <div className="relative overflow-hidden rounded-[2rem] border border-primary/30 bg-gradient-to-br from-primary/25 via-surface to-surface p-10 text-center md:p-14">
-            <Mascot variant="wave" size={120} className="mx-auto" />
-            <h2 className="mt-4 font-display text-3xl font-bold md:text-4xl">Pronto para o primeiro episódio?</h2>
-            <p className="mx-auto mt-3 max-w-lg text-muted">Crie sua conta, descubra seu nível em 4 minutos e comece a assistir.</p>
-            <ButtonLink href={user ? "/dashboard" : "/cadastro"} size="lg" className="mt-8">{user ? "Ir para o app" : "Criar conta grátis"}</ButtonLink>
+          <div className="flex flex-col items-center gap-8 rounded-[1.75rem] bg-primary p-10 text-white md:flex-row md:p-12">
+            <Mascot variant="wave" size={140} className="shrink-0" />
+            <div className="flex-1 text-center md:text-left">
+              <h2 className="font-display text-3xl md:text-4xl">Pronto para o primeiro episódio?</h2>
+              <p className="mt-2 text-white/80">Crie sua conta, descubra seu nível em 4 minutos e comece a assistir.</p>
+            </div>
+            <ButtonLink href={user ? "/dashboard" : "/cadastro"} size="lg" variant="secondary" className="shrink-0">{user ? "Ir para o app" : "Criar conta grátis"}</ButtonLink>
           </div>
         </section>
       </main>
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-8 text-sm text-subtle md:flex-row md:items-center md:justify-between">
           <p className="flex items-center gap-2"><ShieldCheck className="h-4 w-4" /> Somente conteúdos próprios, licenciados, Creative Commons ou de domínio público.</p>
-          <p>© {new Date().getFullYear()} {brand.fullName} · <Link href="/entrar" className="hover:text-muted">Entrar</Link></p>
+          <p>© {new Date().getFullYear()} {brand.fullName} · <Link href="/entrar" className="hover:text-ink">Entrar</Link></p>
         </div>
       </footer>
     </div>

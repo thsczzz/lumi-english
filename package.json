@@ -11,7 +11,8 @@
     "test:integration": "vitest run --config vitest.integration.config.mts",
     "typecheck": "next typegen && tsc --noEmit",
     "catalog:import": "tsx scripts/import-catalog.ts",
-    "db:reset": "supabase db reset"
+    "db:reset": "supabase db reset",
+    "local": "next build && next start"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

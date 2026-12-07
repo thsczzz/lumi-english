@@ -82,7 +82,7 @@ export function ProfileForm({ email, initial }: { email: string; initial: { full
       <Card>
         <CardHeader title="Segurança" />
         <div className="flex flex-wrap gap-3 p-5">
-          <Link href="/esqueci-senha" className="inline-flex items-center gap-2 rounded-xl border border-line-strong px-4 py-2.5 text-sm hover:bg-white/5"><KeyRound className="h-4 w-4" /> Trocar senha por e-mail</Link>
+          <Link href="/esqueci-senha" className="inline-flex items-center gap-2 rounded-xl border border-line-strong px-4 py-2.5 text-sm hover:bg-ink/5"><KeyRound className="h-4 w-4" /> Trocar senha por e-mail</Link>
           <form action={signOut}><Button variant="outline" type="submit"><LogOut className="h-4 w-4" /> Sair da conta</Button></form>
         </div>
       </Card>

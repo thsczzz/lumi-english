@@ -1,7 +1,7 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Play, Lock, Subtitles, Volume2, Clock, Scale, ExternalLink, RotateCcw } from "lucide-react";
-import { requirePageUser } from "@/server/auth";
+import { getUser, requirePageUser } from "@/server/auth";
 import { getVideoBySlug } from "@/server/data/catalog";
 import { LevelBadge, Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -15,8 +15,9 @@ const DIFF = ["", "Muito fácil", "Fácil", "Médio", "Difícil", "Muito difíci
 
 export default async function VideoDetails({ params }: PageProps<"/catalogo/[slug]">) {
   const { slug } = await params;
-  const { profile } = await requirePageUser();
-  const v = await getVideoBySlug(profile.id, slug);
+  const user = await getUser();
+  if (!user) redirect("/entrar");
+  const [, v] = await Promise.all([requirePageUser(), getVideoBySlug(user.id, slug)]);
   if (!v) notFound();
   const started = v.progress && v.progress.position > 5 && !v.progress.completed;
 
@@ -24,7 +25,7 @@ export default async function VideoDetails({ params }: PageProps<"/catalogo/[slu
     <div className="animate-fade-up space-y-6">
       <Link href="/catalogo" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink"><ArrowLeft className="h-4 w-4" /> Catálogo</Link>
       <section className="relative overflow-hidden rounded-3xl border border-line">
-        {v.cover_url && <CoverImage src={v.cover_url} className="absolute inset-0 h-full w-full object-cover opacity-40 blur-[1px]" />}
+        {v.cover_url && <CoverImage src={v.cover_url} className="absolute inset-0 h-full w-full object-cover opacity-30" />}
         <div className="absolute inset-0 bg-gradient-to-r from-bg via-bg/90 to-bg/40" />
         <div className="relative grid gap-8 p-6 md:grid-cols-[1.3fr_1fr] md:p-10">
           <div>

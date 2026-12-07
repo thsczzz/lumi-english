@@ -81,7 +81,7 @@ export function VideoForm({ initial, categories, series }: { initial?: Record<st
   );
   const check = (k: string, label: string, hint: string) => (
     <label className="flex items-start gap-3 rounded-xl border border-line p-3">
-      <input type="checkbox" className="mt-1 size-4 accent-[#7d6cf7]" checked={Boolean(f[k])} onChange={(e) => set(k, e.target.checked)} />
+      <input type="checkbox" className="mt-1 size-4 accent-[#3a5bdc]" checked={Boolean(f[k])} onChange={(e) => set(k, e.target.checked)} />
       <span><span className="font-medium">{label}</span><span className="block text-xs text-muted">{hint}</span></span>
     </label>
   );

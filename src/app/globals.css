@@ -1,53 +1,59 @@
 @import "tailwindcss";
 
 /*
- * Tema "Lumi": construído a partir das cores do mascote.
- * Roxo do corpo (#7D6CF7) = destaque; branco suave dos fones = texto;
- * vermelho e azul da bandeira do Reino Unido = detalhes pontuais.
+ * Identidade "Lumi": caderno de vocabulário + legenda de cinema.
+ * Papel claro e quente, tinta azul-marinho, o azul-cobalto do mascote como cor
+ * principal, o vermelho da bandeira para sequência/alertas e o amarelo de
+ * marca-texto para destacar palavras (como no glossário da legenda).
+ * O player continua escuro, como uma sala de cinema.
  */
 @theme {
-  --color-bg: #0b0a12;
-  --color-surface: #13111d;
-  --color-surface-2: #1b1829;
-  --color-surface-3: #252038;
-  --color-line: rgb(255 255 255 / 0.08);
-  --color-line-strong: rgb(255 255 255 / 0.14);
-  --color-ink: #f4f2ff;
-  --color-muted: #a7a2c3;
-  --color-subtle: #726d90;
+  --color-bg: #f6f2e9;
+  --color-surface: #fffdf8;
+  --color-surface-2: #f1ece0;
+  --color-surface-3: #e6dfcf;
+  --color-line: #e3dccb;
+  --color-line-strong: #cbc1aa;
+  --color-ink: #151a36;
+  --color-muted: #555a74;
+  --color-subtle: #868a9e;
 
-  --color-primary: #7d6cf7;
-  --color-primary-hover: #8f80ff;
-  --color-primary-strong: #6655e6;
-  --color-primary-soft: rgb(125 108 247 / 0.14);
-  --color-lilac: #b9b0ff;
+  --color-primary: #3a5bdc;
+  --color-primary-hover: #2f4fd0;
+  --color-primary-strong: #1f339a;
+  --color-primary-soft: #e4eafc;
+  --color-lilac: #2c4bc8;
+  --color-marker: #ffe066;
 
-  --color-ukred: #e5394a;
-  --color-ukblue: #4f6bed;
-  --color-success: #3ddc97;
-  --color-warning: #ffc857;
+  --color-ukred: #d22b3c;
+  --color-ukblue: #1f339a;
+  --color-success: #13835a;
+  --color-warning: #b86e00;
 
   --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-display), var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display), Georgia, serif;
 
-  --radius-card: 1.25rem;
-  --shadow-glow: 0 10px 40px -10px rgb(125 108 247 / 0.45);
+  --radius-card: 1.1rem;
+  /* Sombra "carimbo": dá aos botões e cartões o mesmo ar de brinquedo do mascote */
+  --shadow-glow: 0 3px 0 var(--color-primary-strong);
+  --shadow-card: 0 2px 0 rgb(21 26 54 / 0.06);
+  --shadow-pop: 4px 4px 0 var(--color-ink);
 
   --animate-float: float 5s ease-in-out infinite;
-  --animate-fade-up: fade-up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  --animate-pop: pop 0.35s cubic-bezier(0.2, 0.8, 0.2, 1.2) both;
-  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-fade-up: fade-up 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-pop: pop 0.3s cubic-bezier(0.2, 0.8, 0.2, 1.2) both;
+  --animate-shimmer: shimmer 1.4s linear infinite;
 
   @keyframes float {
     0%, 100% { transform: translateY(0) rotate(-1deg); }
-    50% { transform: translateY(-10px) rotate(1deg); }
+    50% { transform: translateY(-8px) rotate(1deg); }
   }
   @keyframes fade-up {
-    from { opacity: 0; transform: translateY(8px); }
+    from { opacity: 0; transform: translateY(6px); }
     to { opacity: 1; transform: translateY(0); }
   }
   @keyframes pop {
-    0% { opacity: 0; transform: scale(0.92); }
+    0% { opacity: 0; transform: scale(0.94); }
     100% { opacity: 1; transform: scale(1); }
   }
   @keyframes shimmer {
@@ -57,7 +63,7 @@
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 html {
@@ -65,29 +71,56 @@ html {
 }
 
 body {
-  background:
-    radial-gradient(1200px 600px at 85% -10%, rgb(125 108 247 / 0.10), transparent 60%),
-    radial-gradient(900px 500px at -10% 110%, rgb(79 107 237 / 0.06), transparent 60%),
-    var(--color-bg);
+  background: var(--color-bg);
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 
+/* A fonte de títulos tem um único peso: nada de negrito falso. */
+.font-display {
+  font-synthesis-weight: none;
+  letter-spacing: -0.01em;
+}
+
 ::selection {
-  background: rgb(125 108 247 / 0.45);
-  color: white;
+  background: var(--color-marker);
+  color: var(--color-ink);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-lilac);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
-/* Barra de rolagem discreta */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 0.15) transparent;
+  scrollbar-color: rgb(21 26 54 / 0.2) transparent;
+}
+
+/* Marca-texto: destaca uma palavra como no glossário da legenda */
+.marker {
+  background: linear-gradient(transparent 58%, var(--color-marker) 58%, var(--color-marker) 92%, transparent 92%);
+  padding: 0 0.08em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Etiqueta no formato de uma linha de legenda */
+.caption-tag {
+  display: inline-block;
+  border-radius: 0.3rem;
+  background: var(--color-ink);
+  color: #fff;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* Fundo de papel pautado, usado em poucos lugares de destaque */
+.ruled {
+  background-image: repeating-linear-gradient(transparent 0 31px, rgb(58 91 220 / 0.09) 31px 32px);
 }
 
 .skeleton {
@@ -106,7 +139,7 @@ body {
 /* Legendas customizadas: palavras clicáveis */
 .cue-word {
   border-radius: 0.3rem;
-  text-decoration: underline dotted rgb(185 176 255 / 0.9);
+  text-decoration: underline dotted rgb(255 224 102 / 0.95);
   text-decoration-thickness: 2px;
   text-underline-offset: 0.18em;
   padding: 0 0.08em;
@@ -114,5 +147,6 @@ body {
   transition: background-color 0.15s;
 }
 .cue-word:hover, .cue-word[data-active="true"] {
-  background: rgb(125 108 247 / 0.55);
+  background: var(--color-marker);
+  color: var(--color-ink);
 }

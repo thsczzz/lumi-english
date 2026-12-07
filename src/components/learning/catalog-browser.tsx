@@ -26,7 +26,7 @@ export function CatalogBrowser({ videos, categories, recommended, level }: { vid
 
   const usedCats = categories.filter((c) => videos.some((v) => v.category?.id === c.id));
   const kinds = [...new Set(videos.map((v) => v.kind))];
-  const chip = (active: boolean) => cn("shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition", active ? "border-primary bg-primary text-white" : "border-line-strong text-muted hover:text-ink hover:bg-white/5");
+  const chip = (active: boolean) => cn("shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition", active ? "border-primary bg-primary text-white" : "border-line-strong text-muted hover:text-ink hover:bg-ink/5");
 
   return (
     <div className="space-y-8">

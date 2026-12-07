@@ -114,7 +114,7 @@ export function Onboarding({ name, items }: { name: string; items: Item[] }) {
     return (
       <div className="animate-fade-up" key={item.id}>
         <div className="mb-6 flex items-center gap-4">
-          <button onClick={() => (i === 0 ? setStep("choose") : setI(i - 1))} aria-label="Voltar" className="rounded-lg p-1.5 text-muted hover:bg-white/5"><ArrowLeft className="h-5 w-5" /></button>
+          <button onClick={() => (i === 0 ? setStep("choose") : setI(i - 1))} aria-label="Voltar" className="rounded-lg p-1.5 text-muted hover:bg-ink/5"><ArrowLeft className="h-5 w-5" /></button>
           <ProgressBar value={(i / items.length) * 100} label="Progresso do teste" />
           <span className="shrink-0 text-sm text-muted">{i + 1}/{items.length}</span>
         </div>
@@ -139,14 +139,14 @@ export function Onboarding({ name, items }: { name: string; items: Item[] }) {
   if (step === "result" && level) {
     return (
       <div className="flex animate-fade-up flex-col items-center text-center">
-        <Mascot variant="music" size={160} float />
+        <Mascot variant="laugh" size={160} float />
         <p className="mt-6 text-sm font-semibold uppercase tracking-wider text-lilac">Seu nível</p>
         <h1 className="mt-1 font-display text-5xl font-bold">{level} <span className="text-3xl text-muted">· {CEFR_INFO[level].name}</span></h1>
         <p className="mt-3 max-w-md text-muted">{CEFR_INFO[level].description}</p>
         <div className="mt-6 grid w-full max-w-md grid-cols-6 gap-1.5">
           {perLevel.map((p) => (
             <div key={p.level} className="text-center">
-              <div className="h-14 overflow-hidden rounded-md bg-white/6"><div className="w-full rounded-md bg-gradient-to-t from-primary to-lilac" style={{ height: `${(p.correct / p.total) * 100}%`, marginTop: `${100 - (p.correct / p.total) * 100}%` }} /></div>
+              <div className="h-14 overflow-hidden rounded-md bg-ink/[0.06]"><div className="w-full rounded-md bg-primary" style={{ height: `${(p.correct / p.total) * 100}%`, marginTop: `${100 - (p.correct / p.total) * 100}%` }} /></div>
               <span className="mt-1 block text-xs text-muted">{p.level}</span>
             </div>
           ))}

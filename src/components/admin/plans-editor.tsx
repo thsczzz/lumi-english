@@ -47,11 +47,11 @@ function PlanCard({ plan }: { plan: Plan }) {
       <div className="mt-4 flex flex-wrap gap-3">
         {Object.entries(FEATURES).map(([k, label]) => (
           <label key={k} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2 text-sm">
-            <input type="checkbox" className="size-4 accent-[#7d6cf7]" checked={Boolean(p.features[k])} onChange={(e) => setP({ ...p, features: { ...p.features, [k]: e.target.checked } })} />{label}
+            <input type="checkbox" className="size-4 accent-[#3a5bdc]" checked={Boolean(p.features[k])} onChange={(e) => setP({ ...p, features: { ...p.features, [k]: e.target.checked } })} />{label}
           </label>
         ))}
         <label className="flex items-center gap-2 rounded-xl border border-line px-3 py-2 text-sm">
-          <input type="checkbox" className="size-4 accent-[#7d6cf7]" checked={p.is_active} onChange={(e) => setP({ ...p, is_active: e.target.checked })} />Plano ativo
+          <input type="checkbox" className="size-4 accent-[#3a5bdc]" checked={p.is_active} onChange={(e) => setP({ ...p, is_active: e.target.checked })} />Plano ativo
         </label>
       </div>
       <div className="mt-4 flex justify-end"><Button onClick={save} loading={busy}>Salvar plano</Button></div>

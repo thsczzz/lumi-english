@@ -22,11 +22,20 @@ export type Profile = {
   created_at: string;
 };
 
-/** Usuário autenticado (validado no servidor do Supabase) ou null. */
-export const getUser = cache(async () => {
+export type AuthUser = { id: string; email: string | null };
+
+/**
+ * Usuário autenticado ou null. Usa getClaims(): com as chaves de assinatura
+ * assimétricas do Supabase (padrão em projetos novos) o token é verificado
+ * aqui mesmo, sem ida ao servidor de autenticação. Em projetos com a chave
+ * antiga (HS256) a biblioteca consulta o servidor, como antes.
+ */
+export const getUser = cache(async (): Promise<AuthUser | null> => {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  return data.user ?? null;
+  const { data, error } = await supabase.auth.getClaims();
+  const sub = data?.claims?.sub;
+  if (error || !sub) return null;
+  return { id: sub, email: typeof data.claims.email === "string" ? data.claims.email : null };
 });
 
 export const getProfile = cache(async (): Promise<Profile | null> => {

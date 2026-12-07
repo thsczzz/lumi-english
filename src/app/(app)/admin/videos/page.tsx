@@ -30,7 +30,7 @@ export default async function AdminVideos() {
               {videos.map((v) => {
                 const subs = (v.subtitles as { language: string }[] | null) ?? [];
                 return (
-                  <tr key={v.id} className="border-t border-line hover:bg-white/3">
+                  <tr key={v.id} className="border-t border-line hover:bg-ink/[0.03]">
                     <td className="p-3"><Link href={`/admin/videos/${v.id}`} className="font-medium hover:text-lilac">{v.title}</Link><div className="text-xs text-subtle">{(v.video_categories as unknown as { name: string } | null)?.name ?? "Sem categoria"}</div></td>
                     <td>{KIND_LABELS[v.kind]}</td>
                     <td><LevelBadge level={v.cefr_level as Cefr} /></td>

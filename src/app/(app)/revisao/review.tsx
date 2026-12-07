@@ -87,7 +87,7 @@ export function Review({ due, totalWords, nextDue }: { due: Card[]; totalWords: 
   if (mode === "done") {
     return (
       <div className="flex flex-col items-center gap-4 py-10 text-center animate-fade-up">
-        <Mascot variant="music" size={150} float />
+        <Mascot variant="laugh" size={150} float />
         <h2 className="font-display text-3xl font-bold">Revisão concluída!</h2>
         <p className="text-muted">Volte amanhã para manter as palavras frescas na memória.</p>
         <div className="flex gap-2"><Button variant="outline" onClick={startQuiz} disabled={totalWords < 4}>Fazer um teste</Button><ButtonLink href="/catalogo">Assistir algo</ButtonLink></div>
@@ -99,7 +99,7 @@ export function Review({ due, totalWords, nextDue }: { due: Card[]; totalWords: 
     if (i >= quiz.length) {
       return (
         <div className="flex flex-col items-center gap-4 py-10 text-center animate-fade-up">
-          <Mascot variant={score / quiz.length >= 0.7 ? "music" : "wave"} size={140} />
+          <Mascot variant={score / quiz.length >= 0.7 ? "laugh" : "wave"} size={140} />
           <h2 className="font-display text-3xl font-bold">{score} de {quiz.length}</h2>
           <p className="text-muted">Os acertos e erros já atualizaram as datas de revisão.</p>
           <div className="flex gap-2"><Button variant="outline" onClick={() => setMode("menu")}>Voltar</Button><Button onClick={startQuiz}>Novo teste</Button></div>
@@ -133,7 +133,7 @@ export function Review({ due, totalWords, nextDue }: { due: Card[]; totalWords: 
   return (
     <div className="mx-auto max-w-xl animate-fade-up">
       <div className="mb-4 flex items-center gap-3"><ProgressBar value={(i / due.length) * 100} /><span className="shrink-0 text-sm text-muted">{i + 1}/{due.length}</span></div>
-      <div className="relative min-h-72 rounded-3xl border border-line-strong bg-gradient-to-br from-surface-2 to-surface p-8 text-center">
+      <div className="relative min-h-72 ruled rounded-3xl border-2 border-ink bg-surface p-8 shadow-[6px_6px_0_var(--color-ink)] text-center">
         <p className="text-xs font-semibold uppercase tracking-wider text-subtle">Você lembra?</p>
         <h2 className="mt-4 font-display text-5xl font-bold" lang="en">{c.term}</h2>
         <button onClick={() => speak(c.term)} className="mt-2 inline-flex items-center gap-1 text-sm text-muted hover:text-lilac"><Volume2 className="h-4 w-4" /> ouvir {c.pronunciation && <span className="font-mono text-xs">/{c.pronunciation.replace(/^\/|\/$/g, "")}/</span>}</button>

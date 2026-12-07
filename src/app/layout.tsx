@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Outfit, Plus_Jakarta_Sans } from "next/font/google";
+import { Young_Serif, Instrument_Sans } from "next/font/google";
 import { brand } from "@/config/brand";
 import { ToastProvider } from "@/components/ui/toast";
 import "./globals.css";
 
-const display = Outfit({ variable: "--font-display", subsets: ["latin"], weight: ["500", "600", "700", "800"] });
-const body = Plus_Jakarta_Sans({ variable: "--font-body", subsets: ["latin"] });
+// Títulos: serifa calorosa de livro (o mascote lê um livro "Aa"). Texto: sans nítida e legível.
+const display = Young_Serif({ variable: "--font-display", subsets: ["latin"], weight: "400" });
+const body = Instrument_Sans({ variable: "--font-body", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: `${brand.fullName} — inglês com séries e filmes`, template: `%s · ${brand.name}` },
@@ -13,8 +14,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0a12",
-  colorScheme: "dark",
+  themeColor: "#f6f2e9",
+  colorScheme: "light",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

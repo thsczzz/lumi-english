@@ -24,16 +24,18 @@ export async function proxy(request: NextRequest) {
   });
 
   // Renova a sessão (não confie apenas nisto para autorização: as páginas e APIs validam de novo).
-  const { data } = await supabase.auth.getUser();
+  // getClaims() verifica o token localmente (chaves assimétricas) e renova a sessão quando precisa.
+  const { data } = await supabase.auth.getClaims();
+  const loggedIn = !!data?.claims?.sub;
   const path = request.nextUrl.pathname;
 
-  if (!data.user && PROTECTED.some((p) => path === p || path.startsWith(p + "/"))) {
+  if (!loggedIn && PROTECTED.some((p) => path === p || path.startsWith(p + "/"))) {
     const to = request.nextUrl.clone();
     to.pathname = "/entrar";
     to.search = `?next=${encodeURIComponent(path)}`;
     return NextResponse.redirect(to);
   }
-  if (data.user && AUTH_PAGES.includes(path)) {
+  if (loggedIn && AUTH_PAGES.includes(path)) {
     const to = request.nextUrl.clone();
     to.pathname = "/dashboard";
     to.search = "";

@@ -132,7 +132,7 @@ export function ActivityPanel({ activityId, onContinue }: { activityId: string; 
     return (
       <Shell>
         <div className="flex flex-col items-center gap-4 py-6 text-center" aria-live="polite">
-          <Mascot variant="music" size={130} float />
+          <Mascot variant="happy" size={130} float />
           {header}
           <h2 className="font-display text-2xl font-bold">{phase === "loading" ? "Carregando…" : "Preparando suas perguntas"}</h2>
           <p className="max-w-sm text-sm text-muted">Separando as perguntas do trecho que você acabou de assistir.</p>
@@ -181,7 +181,7 @@ export function ActivityPanel({ activityId, onContinue }: { activityId: string; 
     return (
       <Shell>
         <div className="flex flex-col items-center gap-3 text-center">
-          <Mascot variant={pct >= 80 ? "music" : "wave"} size={120} />
+          <Mascot variant={pct >= 80 ? "laugh" : "wave"} size={120} />
           {header}
           <h2 className="font-display text-3xl font-bold">{pct === 100 ? "Perfeito!" : pct >= 60 ? "Muito bem!" : "Bom treino!"}</h2>
           <p className="text-muted">Você acertou <b className="text-ink">{act.correctCount} de {total}</b> · <span className="text-lilac">+{act.xpAwarded} XP</span></p>
@@ -225,7 +225,7 @@ export function ActivityPanel({ activityId, onContinue }: { activityId: string; 
             <button key={i} role="radio" aria-checked={isPicked || (answered?.selectedIndex === i)} disabled={!!answered}
               onClick={() => setPicked(i)}
               className={cn("flex items-center gap-3 rounded-xl border px-4 py-2.5 text-left transition",
-                isCorrect ? "border-success/60 bg-success/10" : isWrongPick ? "border-ukred/60 bg-ukred/10" : isPicked ? "border-primary bg-primary-soft" : "border-line-strong hover:border-primary/50 hover:bg-white/[0.03]",
+                isCorrect ? "border-success/60 bg-success/10" : isWrongPick ? "border-ukred/60 bg-ukred/10" : isPicked ? "border-primary bg-primary-soft" : "border-line-strong hover:border-primary/50 hover:bg-ink/[0.03]",
                 answered && !isCorrect && !isWrongPick && "opacity-60")}>
               <span className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-lg text-sm font-bold", isCorrect ? "bg-success text-black" : isWrongPick ? "bg-ukred text-white" : isPicked ? "bg-primary text-white" : "bg-surface-3 text-muted")}>{LETTERS[i]}</span>
               <span className="flex-1">{opt}</span>
@@ -246,7 +246,7 @@ export function ActivityPanel({ activityId, onContinue }: { activityId: string; 
           {answered.examples?.length > 0 && (
             <ul className="mt-3 space-y-1.5 text-sm">
               {answered.examples.map((ex, i) => (
-                <li key={i} className="rounded-lg bg-black/20 px-3 py-2"><span className="italic">{ex.en}</span><span className="block text-muted">{ex.pt}</span></li>
+                <li key={i} className="rounded-lg bg-surface-2 px-3 py-2"><span className="italic">{ex.en}</span><span className="block text-muted">{ex.pt}</span></li>
               ))}
             </ul>
           )}
