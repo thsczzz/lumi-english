@@ -1,0 +1,437 @@
+"use client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, Play, Pause, RotateCcw, RotateCw, Volume2, VolumeX, Maximize, Minimize, Subtitles, Gauge, AlertTriangle, Timer, Check } from "lucide-react";
+import { WatchTracker } from "@/lib/watch-time";
+import { activeCueIndex, formatClock, type Cue, type Range } from "@/lib/vtt";
+import { api, ApiError } from "@/lib/api";
+import { DictionaryPanel } from "./dictionary-panel";
+import { ActivityPanel } from "./activity-panel";
+import { Spinner } from "@/components/ui/spinner";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
+import { cn } from "@/lib/cn";
+
+type SessionInfo = {
+  sessionId: string; intervalSeconds: number; position: number; creditedSinceCheckpoint: number; completed: boolean;
+  openActivity: { id: string; status: string; resumePosition: number } | null;
+};
+type HeartbeatRes = { accepted: boolean; credited: number; creditedSinceCheckpoint: number; intervalSeconds: number; activity: { id: string; status: string; resumePosition: number } | null; completedNow: boolean };
+type SubMode = "en" | "pt" | "both" | "off";
+
+export type WatchVideo = {
+  id: string; slug: string; title: string; video_url: string; video_url_fallback: string | null; duration_seconds: number;
+  cover_url: string | null; subtitleLanguages: string[]; license: string; source_name: string;
+};
+
+const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5];
+const HEARTBEAT_MS = 10_000;
+
+export function WatchExperience({ video, startFromBeginning, defaultSubtitles }: { video: WatchVideo; startFromBeginning: boolean; defaultSubtitles: SubMode }) {
+  const toast = useToast();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const tracker = useRef(new WatchTracker());
+  const seq = useRef(0);
+  const inflight = useRef<Promise<void> | null>(null);
+  const sessionRef = useRef<SessionInfo | null>(null);
+  const serverCredit = useRef(0);
+  const checkpointLock = useRef(false);
+
+  const [session, setSession] = useState<SessionInfo | null>(null);
+  const [sessionError, setSessionError] = useState<string | null>(null);
+  const [videoError, setVideoError] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [buffering, setBuffering] = useState(true);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(video.duration_seconds);
+  const [volume, setVolume] = useState(1);
+  const [muted, setMuted] = useState(false);
+  const [rate, setRate] = useState(1);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [pseudoFs, setPseudoFs] = useState(false);
+  const [menu, setMenu] = useState<"speed" | "subs" | null>(null);
+  const [subMode, setSubMode] = useState<SubMode>(defaultSubtitles);
+  const [cues, setCues] = useState<{ en: Cue[]; pt: Cue[] }>({ en: [], pt: [] });
+  const [lookup, setLookup] = useState<{ term: string; line: string } | null>(null);
+  const [activityId, setActivityId] = useState<string | null>(null);
+  const [credit, setCredit] = useState(0); // segundos efetivos desde a última pausa (estimativa local)
+  const [controlsVisible, setControlsVisible] = useState(true);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const activityIdRef = useRef<string | null>(null);
+  useEffect(() => { activityIdRef.current = activityId; }, [activityId]);
+
+  // ---------- Sessão de visualização ----------
+  useEffect(() => {
+    let alive = true;
+    api<SessionInfo>("/api/watch/session", { json: { videoId: video.id } })
+      .then((s) => {
+        if (!alive) return;
+        sessionRef.current = s;
+        serverCredit.current = s.creditedSinceCheckpoint;
+        setCredit(s.creditedSinceCheckpoint);
+        setSession(s);
+        if (s.openActivity) setActivityId(s.openActivity.id);
+      })
+      .catch((e: ApiError) => alive && setSessionError(e.message));
+    return () => { alive = false; };
+  }, [video.id]);
+
+  // ---------- Legendas ----------
+  useEffect(() => {
+    for (const lang of ["en", "pt"] as const) {
+      if (!video.subtitleLanguages.includes(lang)) continue;
+      api<{ cues: Cue[] }>(`/api/videos/${video.id}/subtitles?lang=${lang}`).then((r) => setCues((c) => ({ ...c, [lang]: r.cues }))).catch(() => {});
+    }
+  }, [video.id, video.subtitleLanguages]);
+
+  // Posição inicial
+  const positioned = useRef(false);
+  const applyStart = useCallback(() => {
+    const v = videoRef.current;
+    const s = sessionRef.current;
+    if (!v || !s || positioned.current || !Number.isFinite(v.duration)) return;
+    positioned.current = true;
+    const target = s.openActivity ? s.openActivity.resumePosition : startFromBeginning ? 0 : s.completed ? 0 : s.position;
+    if (target > 1 && target < v.duration - 3) v.currentTime = target;
+    tracker.current.markSeek();
+  }, [startFromBeginning]);
+  useEffect(() => { if (session) applyStart(); }, [session, applyStart]);
+
+  // ---------- Batimentos ----------
+  const sendHeartbeat = useCallback(async (opts: { ended?: boolean } = {}) => {
+    const s = sessionRef.current;
+    const v = videoRef.current;
+    if (!s || !v) return;
+    if (inflight.current) await inflight.current;
+    const ranges = tracker.current.drain();
+    seq.current += 1;
+    const body = { sessionId: s.sessionId, seq: seq.current, ranges, position: v.currentTime, ended: opts.ended };
+    const p = (async () => {
+      try {
+        const r = await api<HeartbeatRes>("/api/watch/heartbeat", { json: body });
+        serverCredit.current = r.creditedSinceCheckpoint;
+        setCredit(r.creditedSinceCheckpoint + tracker.current.unsentSeconds);
+        if (r.activity && ["pending", "generating", "ready", "failed"].includes(r.activity.status)) {
+          videoRef.current?.pause();
+          setActivityId(r.activity.id);
+        }
+        if (r.completedNow) toast({ kind: "success", title: "Conteúdo concluído! +50 XP" });
+      } catch (e) {
+        const err = e as ApiError;
+        if (err.code === "session_ended") {
+          setSessionError("Este vídeo foi aberto em outra aba ou aparelho. Recarregue a página para continuar aqui.");
+          videoRef.current?.pause();
+        } else {
+          tracker.current.restore(ranges); // tenta de novo no próximo batimento
+        }
+      } finally {
+        checkpointLock.current = false;
+      }
+    })();
+    inflight.current = p;
+    await p;
+    inflight.current = null;
+  }, [toast]);
+
+  // Amostragem do player (4x por segundo) + verificação do intervalo
+  useEffect(() => {
+    const id = setInterval(() => {
+      const v = videoRef.current;
+      const s = sessionRef.current;
+      if (!v || !s) return;
+      tracker.current.sample({ currentTime: v.currentTime, paused: v.paused || v.ended, seeking: v.seeking, playbackRate: v.playbackRate, now: performance.now() });
+      const local = serverCredit.current + tracker.current.unsentSeconds;
+      setCredit(local);
+      // Atingiu o intervalo: pausa na hora e confirma com o servidor
+      if (local >= s.intervalSeconds && !checkpointLock.current && !v.paused) {
+        checkpointLock.current = true;
+        v.pause();
+        void sendHeartbeat().then(() => {
+          // Servidor não confirmou (ex.: trecho rejeitado): segue o vídeo
+          if (!activityIdRef.current && videoRef.current?.paused) void videoRef.current.play().catch(() => {});
+        });
+      }
+    }, 250);
+    const hb = setInterval(() => { if (!videoRef.current?.paused) void sendHeartbeat(); }, HEARTBEAT_MS);
+    return () => { clearInterval(id); clearInterval(hb); };
+  }, [sendHeartbeat]);
+
+  // Envia o restante ao sair da página
+  useEffect(() => {
+    const flush = () => {
+      const s = sessionRef.current;
+      const v = videoRef.current;
+      if (!s || !v) return;
+      const ranges: Range[] = tracker.current.drain();
+      if (!ranges.length) return;
+      seq.current += 1;
+      navigator.sendBeacon?.("/api/watch/heartbeat", new Blob([JSON.stringify({ sessionId: s.sessionId, seq: seq.current, ranges, position: v.currentTime })], { type: "application/json" }));
+    };
+    const onVis = () => { if (document.visibilityState === "hidden") flush(); };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onVis);
+    return () => { window.removeEventListener("pagehide", flush); document.removeEventListener("visibilitychange", onVis); };
+  }, []);
+
+  // ---------- Controles ----------
+  const togglePlay = useCallback(() => {
+    const v = videoRef.current;
+    if (!v || activityIdRef.current || !sessionRef.current) return;
+    if (v.paused) void v.play().catch(() => {});
+    else v.pause();
+  }, []);
+  const seekBy = useCallback((d: number) => {
+    const v = videoRef.current;
+    if (!v) return;
+    tracker.current.markSeek();
+    v.currentTime = Math.max(0, Math.min(v.duration || 0, v.currentTime + d));
+  }, []);
+  const seekTo = (t: number) => {
+    const v = videoRef.current;
+    if (!v) return;
+    tracker.current.markSeek();
+    v.currentTime = t;
+  };
+
+  const toggleFullscreen = useCallback(async () => {
+    const el = containerRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) { await document.exitFullscreen().catch(() => {}); return; }
+    if (pseudoFs) { setPseudoFs(false); return; }
+    if (el.requestFullscreen) await el.requestFullscreen().catch(() => setPseudoFs(true));
+    else setPseudoFs(true); // iPhone: tela cheia simulada para manter legendas e exercícios visíveis
+  }, [pseudoFs]);
+  useEffect(() => {
+    const on = () => setFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", on);
+    return () => document.removeEventListener("fullscreenchange", on);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || activityIdRef.current) return;
+      if (e.key === " " || e.key === "k") { e.preventDefault(); togglePlay(); }
+      else if (e.key === "ArrowLeft") seekBy(-5);
+      else if (e.key === "ArrowRight") seekBy(5);
+      else if (e.key === "f") void toggleFullscreen();
+      else if (e.key === "m") setMuted((m) => !m);
+      else if (e.key === "c") setSubMode((m) => (m === "off" ? "en" : "off"));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [togglePlay, seekBy, toggleFullscreen]);
+
+  useEffect(() => { if (videoRef.current) { videoRef.current.volume = volume; videoRef.current.muted = muted; } }, [volume, muted]);
+  useEffect(() => { if (videoRef.current) videoRef.current.playbackRate = rate; }, [rate]);
+
+  const poke = () => {
+    setControlsVisible(true);
+    if (hideTimer.current) clearTimeout(hideTimer.current);
+    hideTimer.current = setTimeout(() => setControlsVisible(false), 2800);
+  };
+
+  const enCue = useMemo(() => { const i = activeCueIndex(cues.en, time); return i >= 0 ? cues.en[i] : null; }, [cues.en, time]);
+  const ptCue = useMemo(() => { const i = activeCueIndex(cues.pt, time); return i >= 0 ? cues.pt[i] : null; }, [cues.pt, time]);
+
+  function openWord(word: string, line: string) {
+    videoRef.current?.pause();
+    setLookup({ term: word, line });
+  }
+
+  function continueAfterActivity(resume: number) {
+    setActivityId(null);
+    const v = videoRef.current;
+    if (v && Math.abs(v.currentTime - resume) > 2 && resume > 0) { tracker.current.markSeek(); v.currentTime = resume; }
+    // Recalcula o crédito atual do servidor e retoma
+    void sendHeartbeat().finally(() => { if (!activityIdRef.current) void videoRef.current?.play().catch(() => {}); });
+  }
+
+  const interval = session?.intervalSeconds ?? 300;
+  const remaining = Math.max(0, interval - credit);
+  const showControls = controlsVisible || !playing || menu !== null;
+  const fsActive = fullscreen || pseudoFs;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-4">
+        <Link href={`/catalogo/${video.slug}`} className="inline-flex min-w-0 items-center gap-2 text-sm text-muted hover:text-ink">
+          <ArrowLeft className="h-4 w-4 shrink-0" /> <span className="truncate">{video.title}</span>
+        </Link>
+        {session && (
+          <span className="flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-xs text-muted" title="Tempo efetivo até a próxima pausa com perguntas">
+            <Timer className="h-3.5 w-3.5 text-lilac" /> próxima pausa em {formatClock(remaining)}
+          </span>
+        )}
+      </div>
+
+      <div
+        ref={containerRef}
+        onMouseMove={poke}
+        onTouchStart={poke}
+        className={cn("group relative overflow-hidden bg-black", fsActive ? "fixed inset-0 z-[70] rounded-none" : "aspect-video w-full rounded-2xl border border-line", pseudoFs && "h-dvh")}
+      >
+        <video
+          ref={videoRef}
+          className="h-full w-full"
+          playsInline
+          preload="metadata"
+          poster={video.cover_url ?? undefined}
+          onClick={togglePlay}
+          onLoadedMetadata={(e) => { setDuration(e.currentTarget.duration || video.duration_seconds); applyStart(); }}
+          onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+          onPlay={() => { setPlaying(true); poke(); }}
+          onPause={() => { setPlaying(false); void sendHeartbeat(); }}
+          onWaiting={() => setBuffering(true)}
+          onPlaying={() => setBuffering(false)}
+          onCanPlay={() => setBuffering(false)}
+          onSeeking={() => tracker.current.markSeek()}
+          onEnded={() => void sendHeartbeat({ ended: true })}
+          onError={() => setVideoError(true)}
+          aria-label={`Vídeo: ${video.title}`}
+        >
+          <source src={video.video_url} type={video.video_url.includes(".webm") ? "video/webm" : undefined} />
+          {video.video_url_fallback && <source src={video.video_url_fallback} />}
+        </video>
+
+        {/* Legendas clicáveis */}
+        {subMode !== "off" && (
+          <div className={cn("pointer-events-none absolute inset-x-0 flex flex-col items-center gap-1 px-4 text-center transition-all", showControls ? "bottom-24" : "bottom-8")}>
+            {(subMode === "en" || subMode === "both") && enCue && (
+              <p className="pointer-events-auto max-w-4xl rounded-lg bg-black/75 px-3 py-1.5 font-semibold leading-snug text-white [text-shadow:0_1px_2px_#000] md:text-2xl" lang="en">
+                {enCue.t.split("\n").map((line, li) => (
+                  <span key={li} className="block">
+                    {line.split(/(\s+)/).map((tok, i) => {
+                      const word = tok.replace(/^[^A-Za-z']+|[^A-Za-z']+$/g, "");
+                      if (!word) return <span key={i}>{tok}</span>;
+                      return (
+                        <button key={i} type="button" className="cue-word" data-active={lookup?.term === word || undefined}
+                          onClick={(e) => { e.stopPropagation(); openWord(word, enCue.t.replace(/\n/g, " ")); }} aria-label={`Ver significado de ${word}`}>
+                          {tok}
+                        </button>
+                      );
+                    })}
+                  </span>
+                ))}
+              </p>
+            )}
+            {(subMode === "pt" || subMode === "both") && ptCue && (
+              <p className="max-w-4xl rounded-lg bg-black/60 px-3 py-1 text-sm text-white/90 md:text-lg" lang="pt-BR">{ptCue.t}</p>
+            )}
+          </div>
+        )}
+
+        {/* Estados */}
+        {buffering && !videoError && session && !activityId && (
+          <div className="pointer-events-none absolute inset-0 grid place-items-center"><Spinner className="h-10 w-10 text-white/80" /></div>
+        )}
+        {!session && !sessionError && <div className="absolute inset-0 grid place-items-center bg-black/50"><Spinner className="h-10 w-10" /></div>}
+        {(sessionError || videoError) && (
+          <div className="absolute inset-0 grid place-items-center bg-black/80 p-6 text-center">
+            <div className="max-w-sm space-y-3">
+              <AlertTriangle className="mx-auto h-8 w-8 text-warning" />
+              <p className="font-semibold">{sessionError ?? "Não foi possível carregar o vídeo."}</p>
+              {videoError && <p className="text-sm text-muted">A fonte ({video.source_name}) pode estar fora do ar, ou seu navegador não suporta este formato.</p>}
+              <Button variant="secondary" onClick={() => location.reload()}>Recarregar</Button>
+            </div>
+          </div>
+        )}
+        {!playing && session && !activityId && !lookup && !videoError && !sessionError && !buffering && (
+          <button onClick={togglePlay} className="absolute inset-0 grid place-items-center" aria-label="Reproduzir">
+            <span className="grid h-20 w-20 place-items-center rounded-full bg-primary/90 shadow-[var(--shadow-glow)] transition hover:scale-105"><Play className="ml-1 h-9 w-9 fill-white" /></span>
+          </button>
+        )}
+
+        {/* Dicionário */}
+        {lookup && !activityId && (
+          <div className="fixed inset-0 z-[60] flex items-end justify-center overflow-y-auto bg-black/60 p-3 md:absolute md:z-10 md:items-center md:bg-black/40" onClick={(e) => { if (e.target === e.currentTarget) setLookup(null); }}>
+            <DictionaryPanel key={`${lookup.term}|${lookup.line}`} term={lookup.term} line={lookup.line} videoId={video.id} onClose={() => setLookup(null)} />
+          </div>
+        )}
+
+        {/* Exercícios */}
+        {activityId && (
+          <div className="fixed inset-0 z-[60] flex overflow-y-auto bg-black/85 p-3 backdrop-blur-sm md:absolute md:z-20 md:bg-black/75 md:p-6">
+            <div className="m-auto w-full max-w-2xl"><ActivityPanel activityId={activityId} onContinue={continueAfterActivity} /></div>
+          </div>
+        )}
+
+        {/* Controles */}
+        <div className={cn("absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-3 pb-3 pt-10 transition-opacity md:px-5", showControls && !activityId ? "opacity-100" : "pointer-events-none opacity-0")}>
+          <input
+            type="range" min={0} max={duration || 0} step={0.1} value={time}
+            onChange={(e) => seekTo(Number(e.target.value))}
+            aria-label="Barra de progresso"
+            className="h-1.5 w-full cursor-pointer accent-[var(--color-primary)]"
+          />
+          <div className="mt-2 flex items-center gap-1 text-white sm:gap-2">
+            <CtrlButton label={playing ? "Pausar (espaço)" : "Reproduzir (espaço)"} onClick={togglePlay}>{playing ? <Pause className="h-5 w-5 fill-white" /> : <Play className="h-5 w-5 fill-white" />}</CtrlButton>
+            <CtrlButton label="Voltar 10 segundos" onClick={() => seekBy(-10)}><RotateCcw className="h-5 w-5" /></CtrlButton>
+            <CtrlButton label="Avançar 10 segundos" onClick={() => seekBy(10)}><RotateCw className="h-5 w-5" /></CtrlButton>
+            <div className="group/vol flex items-center">
+              <CtrlButton label={muted ? "Ativar som" : "Silenciar"} onClick={() => setMuted((m) => !m)}>{muted || volume === 0 ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}</CtrlButton>
+              <input type="range" min={0} max={1} step={0.05} value={muted ? 0 : volume} onChange={(e) => { setVolume(Number(e.target.value)); setMuted(false); }} aria-label="Volume" className="hidden w-20 accent-white sm:block" />
+            </div>
+            <span className="ml-1 text-xs tabular-nums text-white/80 sm:text-sm">{formatClock(time)} / {formatClock(duration)}</span>
+            <div className="ml-auto flex items-center gap-1">
+              <div className="relative">
+                <CtrlButton label="Legendas" onClick={() => setMenu(menu === "subs" ? null : "subs")} active={subMode !== "off"}><Subtitles className="h-5 w-5" /></CtrlButton>
+                {menu === "subs" && (
+                  <Menu onClose={() => setMenu(null)}>
+                    {([["en", "Inglês"], ["both", "Inglês + Português"], ["pt", "Português"], ["off", "Desativadas"]] as [SubMode, string][]).map(([m, label]) => {
+                      const disabled = (m === "en" && !cues.en.length) || (m === "pt" && !cues.pt.length) || (m === "both" && (!cues.en.length || !cues.pt.length));
+                      return <MenuItem key={m} active={subMode === m} disabled={disabled} onClick={() => { setSubMode(m); setMenu(null); }}>{label}{disabled ? " (indisponível)" : ""}</MenuItem>;
+                    })}
+                  </Menu>
+                )}
+              </div>
+              <div className="relative">
+                <CtrlButton label="Velocidade" onClick={() => setMenu(menu === "speed" ? null : "speed")}><Gauge className="h-5 w-5" /><span className="ml-0.5 text-xs">{rate}x</span></CtrlButton>
+                {menu === "speed" && (
+                  <Menu onClose={() => setMenu(null)}>
+                    {SPEEDS.map((s) => <MenuItem key={s} active={rate === s} onClick={() => { setRate(s); setMenu(null); }}>{s === 1 ? "Normal" : `${s}x`}</MenuItem>)}
+                  </Menu>
+                )}
+              </div>
+              <CtrlButton label={fsActive ? "Sair da tela cheia (f)" : "Tela cheia (f)"} onClick={() => void toggleFullscreen()}>{fsActive ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}</CtrlButton>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 text-sm sm:flex-row sm:items-center">
+        <div className="flex-1">
+          <div className="mb-1.5 flex justify-between text-xs text-muted"><span>Tempo efetivo até a próxima pausa</span><span>{Math.floor(credit / 60)}:{String(Math.floor(credit % 60)).padStart(2, "0")} / {Math.round(interval / 60)} min</span></div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-white/8"><div className="h-full rounded-full bg-gradient-to-r from-primary to-lilac transition-[width]" style={{ width: `${Math.min(100, (credit / interval) * 100)}%` }} /></div>
+        </div>
+        <p className="text-xs text-subtle sm:max-w-xs">Só conta o tempo realmente reproduzido. Pausas e avanços manuais não contam. Clique numa palavra da legenda para ver o significado.</p>
+      </div>
+      <p className="text-xs text-subtle">Fonte: {video.source_name} · Licença: {video.license}</p>
+    </div>
+  );
+}
+
+function CtrlButton({ label, onClick, children, active }: { label: string; onClick: () => void; children: React.ReactNode; active?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} title={label} aria-label={label} className={cn("flex h-10 min-w-10 items-center justify-center rounded-lg px-1.5 transition hover:bg-white/15", active && "text-lilac")}>
+      {children}
+    </button>
+  );
+}
+function Menu({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [onClose]);
+  return <div role="menu" className="absolute bottom-12 right-0 z-30 min-w-48 overflow-hidden rounded-xl border border-white/15 bg-[#15121f]/97 py-1 text-sm shadow-2xl backdrop-blur">{children}</div>;
+}
+function MenuItem({ children, active, disabled, onClick }: { children: React.ReactNode; active?: boolean; disabled?: boolean; onClick: () => void }) {
+  return (
+    <button role="menuitemradio" aria-checked={active} disabled={disabled} onClick={onClick} className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-white/10 disabled:opacity-40">
+      <Check className={cn("h-4 w-4", active ? "opacity-100 text-lilac" : "opacity-0")} />{children}
+    </button>
+  );
+}

@@ -1,26 +1,115 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * Tema "Lumi": construído a partir das cores do mascote.
+ * Roxo do corpo (#7D6CF7) = destaque; branco suave dos fones = texto;
+ * vermelho e azul da bandeira do Reino Unido = detalhes pontuais.
+ */
+@theme {
+  --color-bg: #0b0a12;
+  --color-surface: #13111d;
+  --color-surface-2: #1b1829;
+  --color-surface-3: #252038;
+  --color-line: rgb(255 255 255 / 0.08);
+  --color-line-strong: rgb(255 255 255 / 0.14);
+  --color-ink: #f4f2ff;
+  --color-muted: #a7a2c3;
+  --color-subtle: #726d90;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-primary: #7d6cf7;
+  --color-primary-hover: #8f80ff;
+  --color-primary-strong: #6655e6;
+  --color-primary-soft: rgb(125 108 247 / 0.14);
+  --color-lilac: #b9b0ff;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --color-ukred: #e5394a;
+  --color-ukblue: #4f6bed;
+  --color-success: #3ddc97;
+  --color-warning: #ffc857;
+
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display), var(--font-body), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 1.25rem;
+  --shadow-glow: 0 10px 40px -10px rgb(125 108 247 / 0.45);
+
+  --animate-float: float 5s ease-in-out infinite;
+  --animate-fade-up: fade-up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-pop: pop 0.35s cubic-bezier(0.2, 0.8, 0.2, 1.2) both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(-1deg); }
+    50% { transform: translateY(-10px) rotate(1deg); }
+  }
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pop {
+    0% { opacity: 0; transform: scale(0.92); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes shimmer {
+    from { background-position: -400px 0; }
+    to { background-position: 400px 0; }
   }
 }
 
+:root {
+  color-scheme: dark;
+}
+
+html {
+  background: var(--color-bg);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgb(125 108 247 / 0.10), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgb(79 107 237 / 0.06), transparent 60%),
+    var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgb(125 108 247 / 0.45);
+  color: white;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-lilac);
+  outline-offset: 2px;
+}
+
+/* Barra de rolagem discreta */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.15) transparent;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--color-surface-2) 0, var(--color-surface-3) 120px, var(--color-surface-2) 240px);
+  background-size: 800px 100%;
+  animation: var(--animate-shimmer);
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
+
+/* Legendas customizadas: palavras clicáveis */
+.cue-word {
+  border-radius: 0.3rem;
+  padding: 0 0.08em;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.cue-word:hover, .cue-word[data-active="true"] {
+  background: rgb(125 108 247 / 0.55);
 }

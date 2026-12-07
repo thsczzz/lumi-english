@@ -1,0 +1,192 @@
+/**
+ * Fluxo completo contra o Supabase local + app rodando (IA em modo mock).
+ * Cobre: cadastro (gatilho de perfil/plano), RLS, proteção do admin, contagem de tempo efetivo,
+ * pausa no intervalo, idempotência, geração/validação de perguntas, respostas, XP,
+ * dicionário, vocabulário + revisão espaçada e limites do plano.
+ */
+import { createHash } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { admin, call, createUser, sleep, type TestUser } from "./helpers";
+
+let a: TestUser;
+let b: TestUser;
+let videoId: string;
+const INTERVAL = 30; // mínimo aceito pelo servidor
+let oldInterval: unknown;
+let oldDictLimit: number | null = null;
+
+beforeAll(async () => {
+  const { data: s } = await admin.from("app_settings").select("value").eq("key", "checkpoint_interval_seconds").single();
+  oldInterval = s?.value;
+  await admin.from("app_settings").upsert({ key: "checkpoint_interval_seconds", value: INTERVAL });
+  const { data: v } = await admin.from("videos").select("id").eq("slug", "tears-of-steel").single();
+  if (!v) throw new Error("Rode `npm run catalog:import` antes dos testes de integração.");
+  videoId = v.id;
+  [a, b] = await Promise.all([createUser("ana"), createUser("bruno")]);
+});
+
+afterAll(async () => {
+  await admin.from("app_settings").upsert({ key: "checkpoint_interval_seconds", value: oldInterval ?? 300 });
+  if (oldDictLimit !== null) await admin.from("usage_limits").update({ daily_limit: oldDictLimit }).eq("plan_id", "free").eq("metric", "dictionary_lookups");
+  for (const u of [a, b]) if (u) await admin.auth.admin.deleteUser(u.id);
+});
+
+describe("cadastro e segurança", () => {
+  it("cria perfil e assinatura gratuita automaticamente", async () => {
+    const { data: p } = await admin.from("users_profiles").select("full_name, is_admin, xp").eq("id", a.id).single();
+    expect(p).toMatchObject({ full_name: "ana", is_admin: false, xp: 0 });
+    const { data: s } = await admin.from("subscriptions").select("plan_id").eq("user_id", a.id).single();
+    expect(s?.plan_id).toBe("free");
+  });
+
+  it("aluno não consegue se promover a admin nem alterar XP", async () => {
+    await a.db.from("users_profiles").update({ is_admin: true, xp: 99999, full_name: "Ana Maria" }).eq("id", a.id);
+    const { data: p } = await admin.from("users_profiles").select("full_name, is_admin, xp").eq("id", a.id).single();
+    expect(p).toMatchObject({ is_admin: false, xp: 0 });
+  });
+
+  it("rotas de admin recusam aluno e visitante", async () => {
+    expect((await call(a, "PUT", "/api/admin/settings", { checkpoint_interval_seconds: 60, questions_min: 3, questions_max: 5, min_transcript_words: 1, level_change_min_answers: 30 })).status).toBe(403);
+    expect((await call(null, "POST", "/api/admin/videos", {})).status).toBe(401);
+  });
+
+  it("páginas protegidas redirecionam visitante para o login", async () => {
+    const res = await fetch("http://127.0.0.1:3100/dashboard", { redirect: "manual" });
+    expect([302, 303, 307, 308]).toContain(res.status);
+    expect(res.headers.get("location")).toContain("/entrar");
+  });
+
+  it("onboarding define o nível", async () => {
+    for (const u of [a, b]) expect((await call(u, "POST", "/api/onboarding/level", { level: "B1", dailyGoal: 15 })).status).toBe(200);
+  });
+});
+
+describe("tempo efetivo e pausa a cada intervalo", () => {
+  let sessionId: string;
+  let activityId: string;
+
+  it("não credita mais tempo do que o relógio permite (pular/forjar não conta)", async () => {
+    const s = await call<{ sessionId: string; intervalSeconds: number }>(a, "POST", "/api/watch/session", { videoId });
+    expect(s.status).toBe(200);
+    expect(s.body.intervalSeconds).toBe(INTERVAL);
+    sessionId = s.body.sessionId;
+    // Afirma ter assistido 0–600s imediatamente: servidor limita a ~4s (folga do relógio)
+    const h = await call<{ credited: number; creditedSinceCheckpoint: number; activity: unknown }>(a, "POST", "/api/watch/heartbeat", { sessionId, seq: 1, ranges: [[0, 600]], position: 600 });
+    expect(h.status).toBe(200);
+    expect(h.body.credited).toBeLessThanOrEqual(5);
+    expect(h.body.activity).toBeNull();
+  });
+
+  it("batimento repetido (mesmo seq) é ignorado", async () => {
+    const h = await call<{ accepted: boolean; credited: number }>(a, "POST", "/api/watch/heartbeat", { sessionId, seq: 1, ranges: [[4, 10]], position: 10 });
+    expect(h.body.accepted).toBe(false);
+    expect(h.body.credited).toBe(0);
+  });
+
+  it("ao completar o intervalo cria exatamente uma atividade", async () => {
+    await sleep(14000); // 14s de relógio → até 32s de crédito (2x + folga)
+    const h = await call<{ activity: { id: string; status: string; resumePosition: number } | null; creditedSinceCheckpoint: number }>(a, "POST", "/api/watch/heartbeat", { sessionId, seq: 2, ranges: [[4, 34]], position: 34 });
+    expect(h.status).toBe(200);
+    expect(h.body.activity).not.toBeNull();
+    activityId = h.body.activity!.id;
+    expect(h.body.activity!.resumePosition).toBeGreaterThan(0);
+    // Recarregar a página (nova sessão) devolve a mesma atividade pendente
+    const s2 = await call<{ sessionId: string; openActivity: { id: string } | null }>(a, "POST", "/api/watch/session", { videoId });
+    expect(s2.body.openActivity?.id).toBe(activityId);
+    // Sessão antiga foi encerrada (outra aba)
+    const old = await call(a, "POST", "/api/watch/heartbeat", { sessionId, seq: 3, ranges: [[34, 35]], position: 35 });
+    expect(old.status).toBe(409);
+    const { count } = await admin.from("learning_activities").select("id", { count: "exact", head: true }).eq("user_id", a.id);
+    expect(count).toBe(1);
+  });
+
+  it("outro usuário não acessa a atividade", async () => {
+    expect((await call(b, "GET", `/api/activities/${activityId}`)).status).toBe(404);
+    const { data } = await b.db.from("learning_activities").select("id").eq("id", activityId);
+    expect(data ?? []).toHaveLength(0);
+  });
+
+  it("gera perguntas validadas (IA mock), sem expor as respostas antes de responder", async () => {
+    const g = await call<{ status: string }>(a, "POST", `/api/activities/${activityId}/generate`);
+    expect(g.status).toBe(200);
+    expect(g.body.status).toBe("ready");
+    const again = await call<{ status: string }>(a, "POST", `/api/activities/${activityId}/generate`);
+    expect(again.body.status).toBe("ready"); // não gera de novo
+    const { count: calls } = await admin.from("ai_usage_log").select("id", { count: "exact", head: true }).eq("user_id", a.id).eq("feature", "questions");
+    expect(calls).toBe(1);
+    const act = await call<{ questions: { id: string; options: string[]; answer: unknown }[] }>(a, "GET", `/api/activities/${activityId}`);
+    expect(act.body.questions.length).toBeGreaterThanOrEqual(3);
+    expect(act.body.questions.length).toBeLessThanOrEqual(5);
+    for (const q of act.body.questions) { expect(q.answer).toBeNull(); expect(q.options).toHaveLength(4); }
+    // Aluno não lê o gabarito direto do banco
+    const { data: leaked } = await a.db.from("generated_questions").select("correct_index").eq("activity_id", activityId);
+    expect(leaked ?? []).toHaveLength(0);
+  });
+
+  it("responde, recebe correção em português, ganha XP e conclui", async () => {
+    const act = await call<{ questions: { id: string }[] }>(a, "GET", `/api/activities/${activityId}`);
+    let xp = 0;
+    for (const q of act.body.questions) {
+      const r = await call<{ isCorrect: boolean; correctIndex: number; explanation: string; xp: number }>(a, "POST", `/api/activities/${activityId}/answer`, { questionId: q.id, selectedIndex: 0 });
+      expect(r.status).toBe(200);
+      expect(r.body.explanation.length).toBeGreaterThan(5);
+      xp += r.body.xp;
+      const dup = await call<{ xp: number }>(a, "POST", `/api/activities/${activityId}/answer`, { questionId: q.id, selectedIndex: 1 });
+      expect(dup.body.xp).toBe(0); // sem XP duplicado
+    }
+    const c = await call<{ activity: { status: string; xpAwarded: number; feedback: unknown } }>(a, "POST", `/api/activities/${activityId}/complete`);
+    expect(c.status).toBe(200);
+    expect(c.body.activity.status).toBe("completed");
+    const { data: p } = await admin.from("users_profiles").select("xp, current_streak").eq("id", a.id).single();
+    expect(p!.xp).toBeGreaterThanOrEqual(xp + 20);
+    expect(p!.current_streak).toBe(1);
+    const { data: stats } = await admin.from("user_skill_stats").select("skill, attempts").eq("user_id", a.id);
+    expect((stats ?? []).reduce((s, r) => s + r.attempts, 0)).toBe(act.body.questions.length);
+  });
+});
+
+describe("dicionário, vocabulário e limites", () => {
+  let wordId: string;
+
+  it("consulta palavra, usa cache e salva em Minhas palavras", async () => {
+    const r1 = await call<{ translation: string; cached: boolean }>(a, "POST", "/api/dictionary", { term: "Steel", line: "Tears of steel." });
+    expect(r1.status).toBe(200);
+    expect(r1.body.translation.length).toBeGreaterThan(0);
+    // Resultados do modo mock não entram no cache; simulamos uma entrada real para validar o cache global
+    const key = createHash("sha256").update("steel|tears of steel.|B1").digest("hex");
+    await admin.from("dictionary_cache").upsert({ cache_key: key, term: "steel", result: { term: "steel", lemma: "steel", part_of_speech: "noun", translation: "aço", context_meaning: "aço (metal)", pronunciation_ipa: "/stiːl/", pronunciation_tip_pt: "stíl", example_en: "Steel is strong.", example_pt: "O aço é forte.", usage_note: null } });
+    const r2 = await call<{ cached: boolean; translation: string }>(b, "POST", "/api/dictionary", { term: "steel", line: "Tears of steel." });
+    expect(r2.body).toMatchObject({ cached: true, translation: "aço" });
+    const { data: used } = await admin.from("usage_counters").select("count").eq("user_id", b.id).eq("metric", "dictionary_lookups");
+    expect(used ?? []).toHaveLength(0); // cache não consome a cota do aluno
+    const s = await call<{ alreadySaved: boolean }>(a, "POST", "/api/vocabulary", { term: "steel", translation: "aço", source_video_id: videoId, source_quote: "Tears of steel." });
+    expect(s.body.alreadySaved).toBe(false);
+    const again = await call<{ alreadySaved: boolean }>(a, "POST", "/api/vocabulary", { term: "Steel ", translation: "aço" });
+    expect(again.body.alreadySaved).toBe(true);
+    const { data } = await a.db.from("saved_vocabulary").select("id").eq("user_id", a.id);
+    expect(data).toHaveLength(1);
+    wordId = data![0].id;
+    const { data: other } = await b.db.from("saved_vocabulary").select("id");
+    expect(other ?? []).toHaveLength(0);
+  });
+
+  it("revisão espaçada agenda a próxima data", async () => {
+    const r = await call<{ intervalDays: number; dueAt: string }>(a, "POST", `/api/vocabulary/${wordId}/review`, { grade: 4 });
+    expect(r.status).toBe(200);
+    expect(r.body.intervalDays).toBe(1);
+    expect(new Date(r.body.dueAt).getTime()).toBeGreaterThan(Date.now() + 20 * 3600_000);
+    const r2 = await call<{ intervalDays: number }>(a, "POST", `/api/vocabulary/${wordId}/review`, { grade: 4 });
+    expect(r2.body.intervalDays).toBeGreaterThanOrEqual(3);
+    expect((await call(b, "POST", `/api/vocabulary/${wordId}/review`, { grade: 4 })).status).toBe(404);
+  });
+
+  it("respeita o limite diário do plano gratuito (configurável no banco)", async () => {
+    const { data: l } = await admin.from("usage_limits").select("daily_limit").eq("plan_id", "free").eq("metric", "dictionary_lookups").single();
+    oldDictLimit = l?.daily_limit ?? 15;
+    await admin.from("usage_limits").update({ daily_limit: 1 }).eq("plan_id", "free").eq("metric", "dictionary_lookups");
+    expect((await call(b, "POST", "/api/dictionary", { term: "robot", line: "A giant robot." })).status).toBe(200);
+    const r = await call<{ code: string }>(b, "POST", "/api/dictionary", { term: "giant", line: "A giant robot." });
+    expect(r.status).toBe(402);
+    expect(r.body.code).toBe("limit_reached");
+  });
+});

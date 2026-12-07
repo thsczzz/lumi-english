@@ -1,0 +1,292 @@
+[
+  {
+    "slug": "tears-of-steel",
+    "title": "Tears of Steel",
+    "commons_file": "Tears of Steel in 4k - Official Blender Foundation release.webm",
+    "description": "Em uma Amsterdã do futuro, um grupo de cientistas tenta salvar o mundo de robôs gigantes usando uma lembrança do passado. Diálogos curtos e diretos, ótimos para treinar listening.",
+    "kind": "short",
+    "category": "ficcao-cientifica",
+    "cefr_level": "B1",
+    "difficulty": 3,
+    "duration_seconds": 734,
+    "release_year": 2012,
+    "video_url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/10/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm.480p.vp9.webm",
+    "video_url_fallback": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/10/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm.360p.mpeg4.mov",
+    "cover_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm/960px-Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm.jpg",
+    "source_name": "Wikimedia Commons",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "attribution": "(CC) Blender Foundation | mango.blender.org",
+    "subtitles": [
+      {
+        "language": "en",
+        "label": "English",
+        "url": "https://commons.wikimedia.org/w/api.php?action=timedtext&title=File%3ATears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm&lang=en&trackformat=vtt&origin=%2A"
+      }
+    ],
+    "is_premium": false
+  },
+  {
+    "slug": "elephants-dream",
+    "title": "Elephants Dream",
+    "commons_file": "Elephants Dream (2006).webm",
+    "description": "Dois personagens exploram uma máquina gigantesca e surreal. Falas pausadas, com vocabulário sobre lugares e instruções.",
+    "kind": "short",
+    "category": "animacao",
+    "cefr_level": "B1",
+    "difficulty": 3,
+    "duration_seconds": 658,
+    "release_year": 2006,
+    "video_url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a2/Elephants_Dream_%282006%29.webm/Elephants_Dream_%282006%29.webm.480p.vp9.webm",
+    "video_url_fallback": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a2/Elephants_Dream_%282006%29.webm/Elephants_Dream_%282006%29.webm.360p.mpeg4.mov",
+    "cover_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Elephants_Dream_%282006%29.webm/960px-Elephants_Dream_%282006%29.webm.jpg",
+    "source_name": "Wikimedia Commons",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Elephants_Dream_%282006%29.webm",
+    "license": "CC BY 2.5",
+    "license_url": "https://creativecommons.org/licenses/by/2.5/",
+    "attribution": "Orange Open Movie Team / Blender Foundation",
+    "subtitles": [
+      {
+        "language": "en",
+        "label": "English",
+        "url": "https://commons.wikimedia.org/w/api.php?action=timedtext&title=File%3AElephants_Dream_%282006%29.webm&lang=en&trackformat=vtt&origin=%2A"
+      },
+      {
+        "language": "pt",
+        "label": "Português",
+        "url": "https://commons.wikimedia.org/w/api.php?action=timedtext&title=File%3AElephants_Dream_%282006%29.webm&lang=pt&trackformat=vtt&origin=%2A"
+      }
+    ],
+    "is_premium": false
+  },
+  {
+    "slug": "sintel",
+    "title": "Sintel",
+    "commons_file": "Sintel movie 4K.webm",
+    "description": "Uma jovem procura o filhote de dragão que criou. Poucas falas, frases curtas e claras: um bom começo para iniciantes.",
+    "kind": "short",
+    "category": "animacao",
+    "cefr_level": "A2",
+    "difficulty": 2,
+    "duration_seconds": 888,
+    "release_year": 2010,
+    "video_url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f1/Sintel_movie_4K.webm/Sintel_movie_4K.webm.480p.vp9.webm",
+    "video_url_fallback": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f1/Sintel_movie_4K.webm/Sintel_movie_4K.webm.360p.mpeg4.mov",
+    "cover_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/Sintel_movie_4K.webm/960px-Sintel_movie_4K.webm.jpg",
+    "source_name": "Wikimedia Commons",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Sintel_movie_4K.webm",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "attribution": "Durian Open Movie Project / Blender Foundation",
+    "subtitles": [
+      {
+        "language": "en",
+        "label": "English",
+        "url": "https://commons.wikimedia.org/w/api.php?action=timedtext&title=File%3ASintel_movie_4K.webm&lang=en&trackformat=vtt&origin=%2A"
+      },
+      {
+        "language": "pt",
+        "label": "Português",
+        "url": "https://commons.wikimedia.org/w/api.php?action=timedtext&title=File%3ASintel_movie_4K.webm&lang=pt&trackformat=vtt&origin=%2A"
+      }
+    ],
+    "is_premium": false
+  },
+  {
+    "slug": "duck-and-cover",
+    "title": "Duck and Cover (1951)",
+    "commons_file": "Duck and Cover (1951).webm",
+    "description": "Filme educativo americano dos anos 1950 com a tartaruga Bert. Narração lenta e repetitiva, com muitos verbos no imperativo.",
+    "kind": "short",
+    "category": "classicos",
+    "cefr_level": "A2",
+    "difficulty": 2,
+    "duration_seconds": 551,
+    "release_year": 1951,
+    "video_url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/af/Duck_and_Cover_%281951%29.webm/Duck_and_Cover_%281951%29.webm.480p.vp9.webm",
+    "video_url_fallback": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/af/Duck_and_Cover_%281951%29.webm/Duck_and_Cover_%281951%29.webm.360p.mpeg4.mov",
+    "cover_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Duck_and_Cover_%281951%29.webm/960px-Duck_and_Cover_%281951%29.webm.jpg",
+    "source_name": "Wikimedia Commons",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Duck_and_Cover_%281951%29.webm",
+    "license": "Domínio público",
+    "license_url": "https://en.wikipedia.org/wiki/Public_domain",
+    "attribution": "U.S. Federal Civil Defense Administration",
+    "subtitles": [
+      {
+        "language": "en",
+        "label": "English",
+        "url": "https://commons.wikimedia.org/w/api.php?action=timedtext&title=File%3ADuck_and_Cover_%281951%29.webm&lang=en&trackformat=vtt&origin=%2A"
+      }
+    ],
+    "is_premium": false
+  },
+  {
+    "slug": "the-dover-boys",
+    "title": "The Dover Boys at Pimento University (1942)",
+    "commons_file": "The Dover Boys at Pimento University 1080p.webm",
+    "description": "Desenho clássico que satiriza histórias de heróis universitários do século XIX. Narração rápida e vocabulário antigo e engraçado.",
+    "kind": "short",
+    "category": "comedia",
+    "cefr_level": "B2",
+    "difficulty": 4,
+    "duration_seconds": 539,
+    "release_year": 1942,
+    "video_url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/03/The_Dover_Boys_at_Pimento_University_1080p.webm/The_Dover_Boys_at_Pimento_University_1080p.webm.480p.vp9.webm",
+    "video_url_fallback": "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/03/The_Dover_Boys_at_Pimento_University_1080p.webm/The_Dover_Boys_at_Pimento_University_1080p.webm.360p.mpeg4.mov",
+    "cover_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/03/The_Dover_Boys_at_Pimento_University_1080p.webm/960px-The_Dover_Boys_at_Pimento_University_1080p.webm.jpg",
+    "source_name": "Wikimedia Commons",
+    "source_url": "https://commons.wikimedia.org/wiki/File:The_Dover_Boys_at_Pimento_University_1080p.webm",
+    "license": "Domínio público",
+    "license_url": "https://en.wikipedia.org/wiki/Public_domain",
+    "attribution": "Chuck Jones / Leon Schlesinger Productions",
+    "subtitles": [
+      {
+        "language": "en",
+        "label": "English",
+        "url": "https://commons.wikimedia.org/w/api.php?action=timedtext&title=File%3AThe_Dover_Boys_at_Pimento_University_1080p.webm&lang=en&trackformat=vtt&origin=%2A"
+      }
+    ],
+    "is_premium": false
+  },
+  {
+    "slug": "hubble-25",
+    "title": "Hubble 25 – Documentário da NASA",
+    "commons_file": "NASA's Documentary Film - Hubble25.webm",
+    "description": "Documentário da NASA sobre os 25 anos do telescópio espacial Hubble. Inglês claro e técnico, com vocabulário de ciência.",
+    "kind": "movie",
+    "category": "documentarios",
+    "cefr_level": "B2",
+    "difficulty": 4,
+    "duration_seconds": 1921,
+    "release_year": 2015,
+    "video_url": "https://upload.wikimedia.org/wikipedia/commons/0/08/NASA%27s_Documentary_Film_-_Hubble25.webm",
+    "video_url_fallback": null,
+    "cover_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/NASA%27s_Documentary_Film_-_Hubble25.webm/960px-NASA%27s_Documentary_Film_-_Hubble25.webm.jpg",
+    "source_name": "Wikimedia Commons",
+    "source_url": "https://commons.wikimedia.org/wiki/File:NASA%27s_Documentary_Film_-_Hubble25.webm",
+    "license": "Domínio público (NASA)",
+    "license_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+    "attribution": "NASA",
+    "subtitles": [
+      {
+        "language": "en",
+        "label": "English",
+        "url": "https://commons.wikimedia.org/w/api.php?action=timedtext&title=File%3ANASA%27s_Documentary_Film_-_Hubble25.webm&lang=en&trackformat=vtt&origin=%2A"
+      }
+    ],
+    "is_premium": false
+  },
+  {
+    "slug": "around-the-corner",
+    "title": "Around the Corner (1937)",
+    "commons_file": "Around the Corner (1937) 24fps selection.webm",
+    "description": "Curta educativo animado que explica como funciona o diferencial de um carro. Narração didática e bem articulada.",
+    "kind": "short",
+    "category": "classicos",
+    "cefr_level": "B1",
+    "difficulty": 3,
+    "duration_seconds": 461,
+    "release_year": 1937,
+    "video_url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/3/3e/Around_the_Corner_%281937%29_24fps_selection.webm/Around_the_Corner_%281937%29_24fps_selection.webm.480p.vp9.webm",
+    "video_url_fallback": "https://upload.wikimedia.org/wikipedia/commons/transcoded/3/3e/Around_the_Corner_%281937%29_24fps_selection.webm/Around_the_Corner_%281937%29_24fps_selection.webm.360p.mpeg4.mov",
+    "cover_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Around_the_Corner_%281937%29_24fps_selection.webm/500px-Around_the_Corner_%281937%29_24fps_selection.webm.jpg",
+    "source_name": "Wikimedia Commons",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Around_the_Corner_%281937%29_24fps_selection.webm",
+    "license": "Domínio público",
+    "license_url": "https://en.wikipedia.org/wiki/Public_domain",
+    "attribution": "Jam Handy Organization (para Chevrolet)",
+    "subtitles": [
+      {
+        "language": "en",
+        "label": "English",
+        "url": "https://commons.wikimedia.org/w/api.php?action=timedtext&title=File%3AAround_the_Corner_%281937%29_24fps_selection.webm&lang=en&trackformat=vtt&origin=%2A"
+      }
+    ],
+    "is_premium": false
+  },
+  {
+    "slug": "night-of-the-living-dead",
+    "title": "Night of the Living Dead (1968)",
+    "commons_file": "Night of the Living Dead (1968).webm",
+    "description": "O clássico do terror: um grupo se refugia em uma casa durante um ataque de mortos-vivos. Diálogos naturais do inglês americano.",
+    "kind": "movie",
+    "category": "terror",
+    "cefr_level": "B2",
+    "difficulty": 4,
+    "duration_seconds": 5753,
+    "release_year": 1968,
+    "video_url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/24/Night_of_the_Living_Dead_%281968%29.webm/Night_of_the_Living_Dead_%281968%29.webm.480p.vp9.webm",
+    "video_url_fallback": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/24/Night_of_the_Living_Dead_%281968%29.webm/Night_of_the_Living_Dead_%281968%29.webm.360p.mpeg4.mov",
+    "cover_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Night_of_the_Living_Dead_%281968%29.webm/960px-Night_of_the_Living_Dead_%281968%29.webm.jpg",
+    "source_name": "Wikimedia Commons",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Night_of_the_Living_Dead_%281968%29.webm",
+    "license": "Domínio público",
+    "license_url": "https://en.wikipedia.org/wiki/Night_of_the_Living_Dead#Copyright_status",
+    "attribution": "George A. Romero / Image Ten",
+    "subtitles": [
+      {
+        "language": "en",
+        "label": "English",
+        "url": "https://commons.wikimedia.org/w/api.php?action=timedtext&title=File%3ANight_of_the_Living_Dead_%281968%29.webm&lang=en&trackformat=vtt&origin=%2A"
+      }
+    ],
+    "is_premium": false
+  },
+  {
+    "slug": "life-with-father",
+    "title": "Life with Father (1947)",
+    "commons_file": "Life with Father (1947 film) .webm",
+    "description": "Comédia familiar sobre um pai rígido na Nova York de 1880. Muito diálogo do dia a dia, em ritmo de conversa.",
+    "kind": "movie",
+    "category": "comedia",
+    "cefr_level": "B2",
+    "difficulty": 4,
+    "duration_seconds": 6772,
+    "release_year": 1947,
+    "video_url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/56/Life_with_Father_%281947_film%29_.webm/Life_with_Father_%281947_film%29_.webm.480p.vp9.webm",
+    "video_url_fallback": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/56/Life_with_Father_%281947_film%29_.webm/Life_with_Father_%281947_film%29_.webm.360p.mpeg4.mov",
+    "cover_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Life_with_Father_%281947_film%29_.webm/500px-Life_with_Father_%281947_film%29_.webm.jpg",
+    "source_name": "Wikimedia Commons",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Life_with_Father_%281947_film%29_.webm",
+    "license": "Domínio público",
+    "license_url": "https://en.wikipedia.org/wiki/Life_with_Father_(film)",
+    "attribution": "Michael Curtiz / Warner Bros.",
+    "subtitles": [
+      {
+        "language": "en",
+        "label": "English",
+        "url": "https://commons.wikimedia.org/w/api.php?action=timedtext&title=File%3ALife_with_Father_%281947_film%29_.webm&lang=en&trackformat=vtt&origin=%2A"
+      }
+    ],
+    "is_premium": true
+  },
+  {
+    "slug": "cyrano-de-bergerac",
+    "title": "Cyrano de Bergerac (1950)",
+    "commons_file": "Cyrano de Bergerac (1950).webm",
+    "description": "O poeta de nariz enorme que escreve cartas de amor por outro homem. Inglês elaborado e poético, para níveis avançados.",
+    "kind": "movie",
+    "category": "romance",
+    "cefr_level": "C1",
+    "difficulty": 5,
+    "duration_seconds": 6785,
+    "release_year": 1950,
+    "video_url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a1/Cyrano_de_Bergerac_%281950%29.webm/Cyrano_de_Bergerac_%281950%29.webm.480p.vp9.webm",
+    "video_url_fallback": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a1/Cyrano_de_Bergerac_%281950%29.webm/Cyrano_de_Bergerac_%281950%29.webm.360p.mpeg4.mov",
+    "cover_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Cyrano_de_Bergerac_%281950%29.webm/960px-Cyrano_de_Bergerac_%281950%29.webm.jpg",
+    "source_name": "Wikimedia Commons",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Cyrano_de_Bergerac_%281950%29.webm",
+    "license": "Domínio público",
+    "license_url": "https://en.wikipedia.org/wiki/Cyrano_de_Bergerac_(1950_film)",
+    "attribution": "Michael Gordon / Stanley Kramer Productions",
+    "subtitles": [
+      {
+        "language": "en",
+        "label": "English",
+        "url": "https://commons.wikimedia.org/w/api.php?action=timedtext&title=File%3ACyrano_de_Bergerac_%281950%29.webm&lang=en&trackformat=vtt&origin=%2A"
+      }
+    ],
+    "is_premium": true
+  }
+]

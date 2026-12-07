@@ -1,0 +1,69 @@
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft, Play, Lock, Subtitles, Volume2, Clock, Scale, ExternalLink, RotateCcw } from "lucide-react";
+import { requirePageUser } from "@/server/auth";
+import { getVideoBySlug } from "@/server/data/catalog";
+import { LevelBadge, Badge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
+import { ProgressBar } from "@/components/ui/progress";
+import { CEFR_INFO } from "@/lib/cefr";
+import { formatDuration, KIND_LABELS, LANG_LABELS } from "@/lib/format";
+import { formatClock } from "@/lib/vtt";
+import { CoverImage } from "@/components/ui/cover-image";
+
+const DIFF = ["", "Muito fácil", "Fácil", "Médio", "Difícil", "Muito difícil"];
+
+export default async function VideoDetails({ params }: PageProps<"/catalogo/[slug]">) {
+  const { slug } = await params;
+  const { profile } = await requirePageUser();
+  const v = await getVideoBySlug(profile.id, slug);
+  if (!v) notFound();
+  const started = v.progress && v.progress.position > 5 && !v.progress.completed;
+
+  return (
+    <div className="animate-fade-up space-y-6">
+      <Link href="/catalogo" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink"><ArrowLeft className="h-4 w-4" /> Catálogo</Link>
+      <section className="relative overflow-hidden rounded-3xl border border-line">
+        {v.cover_url && <CoverImage src={v.cover_url} className="absolute inset-0 h-full w-full object-cover opacity-40 blur-[1px]" />}
+        <div className="absolute inset-0 bg-gradient-to-r from-bg via-bg/90 to-bg/40" />
+        <div className="relative grid gap-8 p-6 md:grid-cols-[1.3fr_1fr] md:p-10">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <LevelBadge level={v.cefr_level} withName />
+              <Badge>{KIND_LABELS[v.kind] ?? v.kind}</Badge>
+              {v.category && <Badge>{v.category.name}</Badge>}
+              {v.is_demo && <Badge tone="blue">Conteúdo demonstrativo</Badge>}
+            </div>
+            <h1 className="mt-4 font-display text-4xl font-bold tracking-tight md:text-5xl">{v.title}</h1>
+            {v.release_year && <p className="mt-1 text-muted">{v.release_year}</p>}
+            <p className="mt-4 max-w-2xl leading-relaxed text-ink/85">{v.description}</p>
+            <dl className="mt-6 grid max-w-lg grid-cols-2 gap-3 text-sm">
+              <div className="flex items-center gap-2 text-muted"><Clock className="h-4 w-4" /><dt className="sr-only">Duração</dt><dd>{formatDuration(v.duration_seconds)}</dd></div>
+              <div className="flex items-center gap-2 text-muted"><Volume2 className="h-4 w-4" /><dt className="sr-only">Áudio</dt><dd>Áudio em {LANG_LABELS[v.audio_language] ?? v.audio_language}</dd></div>
+              <div className="flex items-center gap-2 text-muted"><Subtitles className="h-4 w-4" /><dt className="sr-only">Legendas</dt><dd>{v.subtitles.length ? `Legendas: ${v.subtitles.map((s) => LANG_LABELS[s.language] ?? s.language).join(", ")}` : "Sem legendas"}</dd></div>
+              <div className="flex items-center gap-2 text-muted"><span className="font-semibold">⚡</span><dt className="sr-only">Dificuldade</dt><dd>Dificuldade: {DIFF[v.difficulty]}</dd></div>
+            </dl>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              {v.locked ? (
+                <ButtonLink href="/planos" size="lg"><Lock className="h-5 w-5" /> Disponível no Premium</ButtonLink>
+              ) : (
+                <ButtonLink href={`/assistir/${v.slug}`} size="lg"><Play className="h-5 w-5 fill-white" /> {started ? `Continuar de ${formatClock(v.progress!.position)}` : v.progress?.completed ? "Assistir de novo" : "Começar a assistir"}</ButtonLink>
+              )}
+              {started && <ButtonLink href={`/assistir/${v.slug}?t=0`} variant="outline" size="lg"><RotateCcw className="h-4 w-4" /> Do início</ButtonLink>}
+            </div>
+            {v.progress && v.progress.pct > 0 && <div className="mt-4 max-w-sm"><ProgressBar value={v.progress.pct} /><p className="mt-1 text-xs text-subtle">{v.progress.pct}% assistido</p></div>}
+          </div>
+          <aside className="self-end rounded-2xl border border-line bg-surface/80 p-5 text-sm backdrop-blur">
+            <h2 className="flex items-center gap-2 font-semibold"><Scale className="h-4 w-4 text-lilac" /> Origem e licença</h2>
+            <dl className="mt-3 space-y-2 text-muted">
+              <div><dt className="text-xs uppercase tracking-wide text-subtle">Licença</dt><dd>{v.license_url ? <a href={v.license_url} target="_blank" rel="noreferrer" className="text-lilac hover:underline">{v.license}</a> : v.license}</dd></div>
+              {v.attribution && <div><dt className="text-xs uppercase tracking-wide text-subtle">Créditos</dt><dd>{v.attribution}</dd></div>}
+              <div><dt className="text-xs uppercase tracking-wide text-subtle">Fonte</dt><dd><a href={v.source_url ?? "#"} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-lilac hover:underline">{v.source_name} <ExternalLink className="h-3 w-3" /></a></dd></div>
+            </dl>
+            <p className="mt-4 border-t border-line pt-3 text-xs text-subtle">Recomendado para {v.cefr_level}: {CEFR_INFO[v.cefr_level].description}</p>
+          </aside>
+        </div>
+      </section>
+    </div>
+  );
+}
