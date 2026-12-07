@@ -103,6 +103,7 @@ Depois disso o item **Administração** aparece no menu.
    npx supabase link --project-ref SEU_PROJECT_REF     # está na URL do painel do projeto
    npx supabase db push --include-seed
    ```
+   Isso aplica todas as migrações, inclusive a `20261207000005_api_grants.sql`, que dá às chaves do Supabase (anon, authenticated e service_role) acesso às tabelas. Projetos novos do Supabase não dão esse acesso sozinhos; sem essa migração o app mostra erros de "permission denied". Se você aplicar o SQL à mão pelo editor do painel, rode os arquivos de `supabase/migrations` em ordem.
 2. **Catálogo**: com o `.env.local` apontando para o projeto de produção, rode `npm run catalog:import`.
 3. **Site na Vercel**: importe o repositório, e em **Settings → Environment Variables** cadastre as mesmas variáveis do `.env.example` (com `NEXT_PUBLIC_SITE_URL` apontando para o seu domínio). Faça o deploy.
 4. Atualize a **Site URL** e as **Redirect URLs** do Supabase com o domínio final.
