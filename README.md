@@ -1,6 +1,8 @@
 # Lumi English
 
-Aplicativo (SaaS) para aprender inglês assistindo filmes, séries e vídeos. A cada **5 minutos de reprodução efetiva** o vídeo pausa e um professor de IA gera de 3 a 5 perguntas sobre o trecho assistido (vocabulário, listening, gramática, interpretação e expressões), corrige em português e adapta os próximos exercícios ao seu desempenho.
+Aplicativo (SaaS) para aprender inglês assistindo filmes, séries e vídeos. A cada **10 minutos de reprodução efetiva** o vídeo pausa e mostra de 3 a 5 perguntas **escritas por você no painel** sobre o trecho já assistido (vocabulário, listening, gramática, interpretação e expressões), com correção e explicação em português. As palavras do **glossário** de cada vídeo ficam clicáveis na legenda e podem ser salvas para revisão.
+
+O app **não usa inteligência artificial** nem depende de nenhuma API paga: todo o conteúdo pedagógico é cadastrado pelo administrador.
 
 > "Lumi" é um nome provisório. Para trocar a marca, edite `src/config/brand.ts` e as imagens em `public/mascot/`.
 
@@ -11,11 +13,10 @@ Aplicativo (SaaS) para aprender inglês assistindo filmes, séries e vídeos. A 
 3. [Rodar no seu computador](#rodar-no-seu-computador)
 4. [Colocar no ar (produção)](#colocar-no-ar-produção)
 5. [Configurações](#configurações)
-6. [Conteúdo: regras de licença e como cadastrar](#conteúdo-regras-de-licença-e-como-cadastrar)
+6. [Conteúdo: licença, perguntas e glossário](#conteúdo-licença-perguntas-e-glossário)
 7. [Testes](#testes)
 8. [Arquitetura e pastas](#arquitetura-e-pastas)
-9. [Custos de IA](#custos-de-ia)
-10. [Limitações conhecidas](#limitações-conhecidas)
+9. [Limitações conhecidas](#limitações-conhecidas)
 
 ## O que já funciona
 
@@ -26,22 +27,21 @@ Aplicativo (SaaS) para aprender inglês assistindo filmes, séries e vídeos. A 
 | Catálogo | Filmes, curtas e documentários de domínio público ou Creative Commons, com filtros por nível, tipo e categoria, busca, "Recomendado para você", "Continuar assistindo" e página com origem e licença |
 | Player | Play/pausa, volume, tela cheia, velocidade, avançar/voltar 10 s, barra de progresso, legendas EN/PT/ambas (WebVTT), atalhos de teclado, retoma de onde parou |
 | Pausas | Conta só o tempo realmente reproduzido (avançar não conta, velocidade 2x conta em dobro só até o limite do relógio), resistente a recarregar a página, queda de conexão e várias abas; intervalo configurável |
-| Professor de IA | Perguntas em JSON validado no servidor, explicação em português, estrutura da frase, exemplos, resumo com pontos fortes e fracos |
-| Personalização | Desempenho por habilidade, próximas perguntas focadas nas fraquezas, sugestão de mudança de nível somente após 30+ respostas de 4+ atividades |
-| Dicionário | Clique numa palavra da legenda: tradução, sentido no contexto, pronúncia (IPA + dica + áudio do navegador), exemplo e tradução, salvar |
+| Perguntas | Cadastradas por vídeo, com o momento em que a fala acontece; o aluno só recebe perguntas de trechos que já assistiu e nunca a mesma duas vezes; explicação em português, estrutura da frase, exemplo e resumo com pontos fortes e fracos |
+| Personalização | Desempenho por habilidade; entre as perguntas disponíveis, o app prioriza as habilidades mais fracas e o nível do aluno; sugestão de mudança de nível somente após 30+ respostas de 4+ atividades |
+| Glossário | Termos cadastrados por vídeo aparecem sublinhados na legenda; ao clicar: tradução, sentido no contexto, classe gramatical, pronúncia (IPA + áudio do navegador), exemplo e tradução, salvar em Minhas palavras |
 | Minhas palavras | Lista, busca, filtros, revisão espaçada (SM‑2) com flashcards e quiz de múltipla escolha |
 | Painel | Saudação, nível, tempo total, minutos da semana, palavras aprendidas, taxa de acertos, sequência, gráfico semanal, recomendações, último vídeo e próximas revisões |
 | Gamificação | XP, níveis, sequência de dias, meta diária, 10 conquistas |
-| Conversa com IA | Tira-dúvidas em português ou conversa em inglês no seu nível, com 5 situações simuladas (café, aeroporto, entrevista…) |
 | Planos | Gratuito e Premium com limites diários configuráveis no painel; estrutura pronta para gateway de pagamento |
-| Administração | Métricas (usuários, uso, custo de IA), cadastro/edição de conteúdo com licença obrigatória para publicar, upload/importação de legendas, categorias, usuários (conceder plano), planos, limites e intervalo das pausas |
-| Segurança | Chaves só no servidor, RLS em todas as tabelas, validação com Zod, limite de requisições, orçamento diário de IA, gabarito nunca enviado antes da resposta, proteção SSRF, cabeçalhos de segurança |
+| Administração | Métricas (usuários, uso, perguntas e termos cadastrados, vídeos sem perguntas), cadastro/edição de conteúdo com licença obrigatória para publicar, editor de perguntas e glossário (com importação em lote), upload/importação de legendas, categorias, usuários (conceder plano), planos, limites e intervalo das pausas |
+| Segurança | Chaves só no servidor, RLS em todas as tabelas, validação com Zod, limite de requisições, banco de perguntas invisível para o aluno, gabarito nunca enviado antes da resposta, proteção SSRF, cabeçalhos de segurança |
 
 ## O que você precisa criar (contas e chaves)
 
-Você precisa de **duas contas**. As duas têm plano gratuito para começar.
+Você precisa de **uma conta só**, o Supabase, que tem plano gratuito para começar.
 
-### 1. Supabase (banco de dados + login)
+### Supabase (banco de dados + login)
 
 1. Crie uma conta em <https://supabase.com> e clique em **New project**. Escolha a região **South America (São Paulo)**, defina uma senha do banco e guarde-a.
 2. Em **Project Settings → API** copie:
@@ -53,14 +53,6 @@ Você precisa de **duas contas**. As duas têm plano gratuito para começar.
    - **Redirect URLs**: adicione `https://SEU-DOMINIO/auth/callback` e `http://localhost:3000/auth/callback`
 4. E-mails (confirmação e recuperação de senha): o Supabase envia poucos e-mails por hora no plano gratuito. Para produção, configure um SMTP próprio em **Authentication → SMTP Settings** (ex.: Resend, Brevo, Amazon SES).
 5. Aplique o banco (veja [Colocar no ar](#colocar-no-ar-produção)).
-
-### 2. Anthropic (inteligência artificial)
-
-1. Crie uma conta em <https://console.anthropic.com>, adicione um método de pagamento e créditos em **Billing**.
-2. Em **API Keys** crie uma chave e coloque em `ANTHROPIC_API_KEY`.
-3. Em **Limits** defina um limite mensal de gasto (recomendado), além do `AI_DAILY_BUDGET_USD` do próprio app.
-
-> Sem a chave, você ainda pode testar tudo no computador com `AI_PROVIDER=mock` (perguntas de teste marcadas com "[modo de teste]"). O modo mock é bloqueado em produção.
 
 ### Opcional
 
@@ -81,10 +73,10 @@ npx supabase start                # mostra a API URL, anon key e service_role ke
 npx supabase db reset             # cria as tabelas e os dados iniciais
 ```
 
-Cole no `.env.local` os valores mostrados pelo `supabase start` (API URL, anon key, service_role key). Para testar sem gastar com IA, use `AI_PROVIDER=mock`; para usar a IA de verdade, `AI_PROVIDER=anthropic` e sua `ANTHROPIC_API_KEY`.
+Cole no `.env.local` os valores mostrados pelo `supabase start` (API URL, anon key, service_role key).
 
 ```bash
-npm run catalog:import            # importa os 10 títulos licenciados (legendas vêm do Wikimedia Commons)
+npm run catalog:import            # importa os 10 títulos licenciados, legendas, perguntas e glossários de data/content
 npm run dev                       # abre em http://localhost:3000
 ```
 
@@ -108,7 +100,7 @@ Depois disso o item **Administração** aparece no menu.
    npx supabase db push --include-seed
    ```
 2. **Catálogo**: com o `.env.local` apontando para o projeto de produção, rode `npm run catalog:import`.
-3. **Site na Vercel**: importe o repositório, e em **Settings → Environment Variables** cadastre as mesmas variáveis do `.env.example` (com `AI_PROVIDER=anthropic` e `NEXT_PUBLIC_SITE_URL` com o seu domínio). Faça o deploy.
+3. **Site na Vercel**: importe o repositório, e em **Settings → Environment Variables** cadastre as mesmas variáveis do `.env.example` (com `NEXT_PUBLIC_SITE_URL` apontando para o seu domínio). Faça o deploy.
 4. Atualize a **Site URL** e as **Redirect URLs** do Supabase com o domínio final.
 5. Torne-se administrador (SQL acima).
 
@@ -121,18 +113,10 @@ Variáveis de ambiente (todas em `.env.example`):
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Conexão pública com o Supabase (protegida pelas regras RLS) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Acesso total ao banco, **apenas no servidor** |
 | `NEXT_PUBLIC_SITE_URL` | Endereço do site (links dos e-mails) |
-| `AI_PROVIDER` | `anthropic` ou `mock` (mock só em desenvolvimento/testes) |
-| `ANTHROPIC_API_KEY` | Chave da Anthropic |
-| `AI_MODEL_QUESTIONS`, `AI_MODEL_DICTIONARY`, `AI_MODEL_CHAT` | Modelo por funcionalidade. Padrão `claude-opus-5-5`. Para economizar, `claude-sonnet-5-5` ou `claude-haiku-5-5` no dicionário e no chat |
-| `AI_DAILY_BUDGET_USD` | Teto de gasto diário com IA; acima disso o app responde "volte mais tarde" em vez de gastar |
-| `AI_FALLBACKS` | Troca automática de modelo se o principal estiver sobrecarregado (`on`/`off`) |
-| `ALLOW_MOCK_AI` | Permite o mock num build de produção (só para testes automatizados) |
 
-Configurações de negócio ficam **no banco** e são editadas em **Administração → Planos e configurações**: intervalo entre pausas (padrão 300 s), número de perguntas (3–5), palavras mínimas para gerar perguntas, respostas necessárias para sugerir troca de nível, preços, recursos e limites diários de cada plano.
+Configurações de negócio ficam **no banco** e são editadas em **Administração → Planos e configurações**: intervalo entre pausas (padrão 600 s = 10 min), número máximo de perguntas por pausa (padrão 5), respostas necessárias para sugerir troca de nível, preços, recursos e limites diários de cada plano.
 
-Para trocar o provedor de IA (ex.: outro fornecedor), implemente a interface `AIProvider` em `src/server/ai/types.ts` e registre-a em `src/server/ai/index.ts`. Todo o restante do app usa apenas essa interface.
-
-## Conteúdo: regras de licença e como cadastrar
+## Conteúdo: licença, perguntas e glossário
 
 O app **não** faz scraping de serviços de streaming e **não** hospeda filmes. Cada conteúdo aponta para um arquivo público cuja exibição é permitida, e **não pode ser publicado sem licença, fonte e URL** (regra no banco e no servidor).
 
@@ -145,29 +129,74 @@ O catálogo inicial (`data/catalog.json`) tem 10 títulos do Wikimedia Commons, 
 | Hubble 25 (NASA, 2015) | Domínio público (obra do governo dos EUA) |
 | Night of the Living Dead (1968), Life with Father (1947), Cyrano de Bergerac (1950) | Domínio público |
 
-Todos aparecem marcados como **conteúdo demonstrativo**. Para adicionar conteúdos próprios ou licenciados: **Administração → Conteúdos → Novo conteúdo**, informe a URL direta do vídeo (MP4/WebM), a capa, a licença/autorização e envie a legenda em inglês (`.vtt` ou `.srt`, ou uma URL https). Sem legenda em inglês o vídeo toca, mas não há perguntas.
+Todos aparecem marcados como **conteúdo demonstrativo**. Para adicionar conteúdos próprios ou licenciados: **Administração → Conteúdos → Novo conteúdo**, informe a URL direta do vídeo (MP4/WebM), a capa, a licença/autorização e envie a legenda em inglês (`.vtt` ou `.srt`, ou uma URL https).
+
+### Como funcionam as pausas
+
+- O app conta só o tempo realmente reproduzido. A cada 10 minutos (configurável) ele procura perguntas **ativas** daquele vídeo cujo momento já passou e que o aluno ainda não respondeu, e mostra até 5 delas.
+- Se não houver nenhuma disponível, **o vídeo não pausa**. Um vídeo sem perguntas cadastradas toca do início ao fim sem interrupção.
+- Perguntas que sobram numa pausa (mais de 5 no mesmo trecho) ficam para a pausa seguinte. Ao terminar o vídeo, se passaram 30 s ou mais desde a última pausa, aparece uma pausa final com o que restou.
+
+### Cadastrar perguntas
+
+Em **Administração → Conteúdos → (vídeo)**, na seção **Perguntas**:
+
+- **Nova pergunta**: momento do vídeo (`m:ss`), habilidade, nível (opcional), enunciado em português, fala citada (o editor mostra a legenda daquele momento; clique para usar), 2 a 4 alternativas com a correta marcada, explicação, nota de estrutura e exemplo.
+- **Importar**: cole um JSON com várias perguntas de uma vez, no formato abaixo. Os arquivos `data/content/tears-of-steel.json` e `data/content/elephants-dream.json` são exemplos completos (8 e 9 perguntas conferidas com a legenda).
+
+```json
+[
+  {
+    "time_seconds": 27,
+    "skill": "vocabulary",
+    "cefr_level": "B1",
+    "prompt": "O que Thom quer dizer com \"we have to follow our passions\"?",
+    "quote": "Look Celia, we have to follow our passions.",
+    "options": ["Temos que seguir nossas paixões", "Temos que esquecer o passado", "Temos que seguir as regras"],
+    "correct_index": 0,
+    "explanation_pt": "\"Follow\" é seguir; \"passions\" são paixões.",
+    "structure_note": "have to + verbo = obrigação",
+    "examples": [{ "en": "You have to try it.", "pt": "Você tem que experimentar." }]
+  }
+]
+```
+
+`skill` aceita `vocabulary`, `listening`, `grammar`, `interpretation` ou `expressions`. `cefr_level`, `structure_note` e `examples` são opcionais.
+
+### Cadastrar o glossário
+
+Na seção **Glossário** do mesmo vídeo, adicione termos um a um ou use **Importar** com uma linha por termo:
+
+```
+termo ; tradução ; sentido no contexto ; exemplo em inglês ; tradução do exemplo
+freaked out ; apavorado ; muito assustado, em pânico ; I was freaked out. ; Eu fiquei apavorado.
+```
+
+O termo precisa aparecer na legenda em inglês para ficar clicável (o painel avisa quando não aparece). Expressões de várias palavras funcionam; os termos mais longos têm prioridade.
+
+### Arquivos de conteúdo
+
+`npm run catalog:import` também lê `data/content/<slug>.json` (com `questions` e `glossary`). As perguntas só são inseridas se o vídeo ainda não tiver nenhuma, para não apagar o que você editou no painel; os termos do glossário são atualizados pelo texto do termo.
 
 ## Testes
 
 ```bash
-npm test                      # 25 testes de unidade (legendas, tempo efetivo, revisão espaçada, personalização…)
+npm test                      # 31 testes de unidade (legendas, tempo efetivo, revisão espaçada, glossário, escolha de perguntas…)
 npm run typecheck             # TypeScript
 npm run lint                  # ESLint
 
-# Integração (20 testes: cadastro, RLS, admin, pausas, IA, respostas, XP, dicionário, limites)
+# Integração (23 testes: cadastro, RLS, admin, pausas, perguntas, glossário, respostas, XP, limites)
 npx supabase start && npx supabase db reset && npm run catalog:import
 npm run build
-ALLOW_MOCK_AI=true AI_PROVIDER=mock npx next start -p 3100      # em outro terminal
+npx next start -p 3100        # em outro terminal
 npm run test:integration
 ```
-
-No Windows (PowerShell), o comando do servidor fica: `$env:ALLOW_MOCK_AI="true"; $env:AI_PROVIDER="mock"; npx next start -p 3100`.
 
 ## Arquitetura e pastas
 
 - **Next.js 16** (App Router) com React 19, TypeScript e Tailwind CSS 4 — páginas e API no mesmo projeto.
 - **Supabase**: Postgres, autenticação e Row Level Security. O navegador só lê o que as regras permitem; ações sensíveis passam por rotas do servidor que validam o usuário.
-- **Anthropic Claude** atrás de uma interface própria, com saída estruturada validada por Zod, cache de dicionário, registro de custo por chamada e orçamento diário.
+- **Zod** valida tudo o que chega às rotas do servidor.
 
 ```
 src/
@@ -175,27 +204,23 @@ src/
   app/(auth)          entrar, cadastro, recuperar senha
   app/onboarding      boas-vindas e teste de nível
   app/(app)/…         área do aluno e /admin
-  app/api/…           rotas do servidor (vídeo, atividades, dicionário, chat, admin…)
+  app/api/…           rotas do servidor (vídeo, atividades, vocabulário, admin…)
   components/         interface (player, painéis, cartões, admin)
-  lib/                regras puras e testadas (legendas, tempo efetivo, SRS, XP, CEFR)
-  server/             acesso a dados, IA, planos/limites, segurança
+  lib/                regras puras e testadas (legendas, tempo efetivo, SRS, XP, CEFR, glossário)
+  server/             acesso a dados, perguntas, planos/limites, segurança
 supabase/migrations   esquema do banco, regras RLS e funções
 supabase/seed.sql     planos, limites, categorias, conquistas e configurações
 data/catalog.json     catálogo licenciado de demonstração
+data/content/         perguntas e glossários prontos por vídeo
 scripts/              importação do catálogo
 tests/                unidade e integração
-docs/                 plano do projeto e integração de pagamentos
+docs/                 integração de pagamentos
 ```
-
-## Custos de IA
-
-Cada pausa gera **uma** chamada (perguntas reaproveitadas se a página recarregar), cada palavra nova do dicionário gera uma chamada (cache global: a mesma palavra na mesma fala não é cobrada de novo) e cada mensagem do chat gera uma chamada. Só o texto da legenda do trecho é enviado, nunca o vídeo ou dados pessoais. O custo estimado de cada chamada fica em `ai_usage_log` e aparece em **Administração → Visão geral** (total de 30 dias e média por usuário).
-
-Preços de referência por milhão de tokens (entrada/saída): Opus 5.5 US$ 4/20, Sonnet 5.5 US$ 2/10, Haiku 5.5 US$ 0,10/0,50. Confira sempre a página de preços da Anthropic.
 
 ## Limitações conhecidas
 
 - **Pagamento** ainda não cobra: o botão "Assinar Premium" informa que o pagamento não está ativo. O administrador pode conceder Premium manualmente. Integração planejada em [docs/PAGAMENTOS.md](docs/PAGAMENTOS.md).
 - Os vídeos do catálogo vêm dos servidores do Wikimedia Commons; se o Commons estiver lento, o player mostra um aviso para recarregar.
 - A pronúncia usa a voz do próprio navegador/celular, então a qualidade varia de aparelho para aparelho.
+- Só **Tears of Steel** e **Elephants Dream** vêm com perguntas e glossário prontos. Os outros 8 títulos tocam sem pausas até você cadastrar perguntas para eles.
 - O catálogo inicial é pequeno (10 títulos) porque só inclui obras com licença verificada; conteúdos novos dependem de licenciamento.

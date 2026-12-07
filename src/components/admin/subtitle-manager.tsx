@@ -45,7 +45,7 @@ export function SubtitleManager({ videoId, subtitles }: { videoId: string; subti
 
   return (
     <Card className="p-5">
-      <CardHeader className="mb-4 p-0" title="Legendas (WebVTT)" subtitle="A legenda em inglês é obrigatória para gerar perguntas: a IA recebe só o texto com marcações de tempo do trecho assistido." />
+      <CardHeader className="mb-4 p-0" title="Legendas (WebVTT)" subtitle="A legenda em inglês aparece no player e as palavras do glossário ficam clicáveis nela." />
       <ul className="mb-5 divide-y divide-line">
         {subtitles.length === 0 && <li className="py-2 text-sm text-warning">Nenhuma legenda cadastrada.</li>}
         {subtitles.map((s) => (

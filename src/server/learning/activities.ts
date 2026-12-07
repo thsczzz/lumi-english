@@ -1,21 +1,14 @@
 import "server-only";
 import { createAdminClient } from "../supabase/server";
 import { HttpError } from "../http";
-import { consumeUsage, refundUsage, getSetting } from "../plans";
-import { getAIProvider } from "../ai";
-import { AIError } from "../ai/types";
-import { assertBudget, logAIUsage } from "../ai/usage";
-import { QUESTIONS_SYSTEM, questionsPrompt } from "../ai/prompts";
-import { QuestionSetOutput, validateQuestionSet } from "../ai/schemas";
-import { env } from "../env";
+import { consumeUsage, getSetting } from "../plans";
 import { log } from "../log";
-import { planQuestionSkills, questionCountFor, strengthsAndWeaknesses, suggestLevelChange, updateEwma, SKILL_LABELS, type Skill, type SkillStat } from "@/lib/adaptive";
-import { wordCount } from "@/lib/vtt";
+import { strengthsAndWeaknesses, suggestLevelChange, updateEwma, SKILL_LABELS, type Skill, type SkillStat } from "@/lib/adaptive";
+import type { Range } from "@/lib/vtt";
+import { availableQuestions, pickQuestions } from "./questions";
 import { XP } from "@/lib/gamification";
 import type { Cefr } from "@/lib/cefr";
 import { recordStudy, checkAchievements } from "./progress";
-
-const STALE_GENERATION_SECONDS = 120;
 
 async function loadActivity(userId: string, id: string) {
   const { data } = await createAdminClient().from("learning_activities").select("*").eq("id", id).eq("user_id", userId).maybeSingle();
@@ -29,113 +22,55 @@ export async function getSkillStats(userId: string): Promise<SkillStat[]> {
 }
 
 /**
- * Gera as perguntas da atividade. Idempotente: apenas uma requisição
- * "reivindica" a geração; as demais recebem o status atual.
+ * Monta as perguntas da pausa a partir das perguntas cadastradas no vídeo (sem IA).
+ * Idempotente: só a primeira requisição copia as perguntas; as demais recebem o status atual.
  */
 export async function generateActivity(userId: string, profile: { cefr_level: Cefr | null; timezone: string }, activityId: string) {
   const db = createAdminClient();
   const act = await loadActivity(userId, activityId);
   if (["ready", "completed", "skipped"].includes(act.status)) return { status: act.status };
-  if (act.status === "generating" && act.generation_started_at && Date.now() - new Date(act.generation_started_at).getTime() < STALE_GENERATION_SECONDS * 1000) {
-    return { status: "generating" };
-  }
 
-  // Trecho sem diálogo suficiente: não gasta IA, segue o vídeo.
-  const minWords = Number(await getSetting("min_transcript_words", 12));
-  if (wordCount(act.transcript_excerpt) < minWords) {
-    await db.from("learning_activities").update({
-      status: "skipped",
-      completed_at: new Date().toISOString(),
-      feedback: { reason: "no_dialogue", message: "Esse trecho quase não tem falas, então não há perguntas desta vez. Continue assistindo!" },
-    }).eq("id", act.id).in("status", ["pending", "failed"]);
-    return { status: "skipped" };
-  }
-
-  // Reivindica a geração (compare-and-set)
-  const staleBefore = new Date(Date.now() - STALE_GENERATION_SECONDS * 1000).toISOString();
+  // Reivindica a montagem (compare-and-set): evita duplicar com duas abas
   const { data: claimed } = await db.from("learning_activities")
-    .update({ status: "generating", generation_started_at: new Date().toISOString(), generation_attempts: act.generation_attempts + 1, error_message: null })
-    .eq("id", act.id)
-    .or(`status.in.(pending,failed),and(status.eq.generating,generation_started_at.lt.${staleBefore})`)
-    .select("id");
-  if (!claimed?.length) {
-    const again = await loadActivity(userId, activityId);
-    return { status: again.status };
-  }
+    .update({ status: "generating", error_message: null })
+    .eq("id", act.id).in("status", ["pending", "failed"]).select("id");
+  if (!claimed?.length) return { status: (await loadActivity(userId, activityId)).status };
 
   try {
-    await consumeUsage(userId, "ai_activities", profile.timezone);
-  } catch (e) {
-    await db.from("learning_activities").update({ status: "pending" }).eq("id", act.id);
-    throw e;
-  }
-
-  const model = env.model("questions");
-  try {
-    await assertBudget();
-    const [{ data: video }, stats, { data: vocab }, { data: wrong }] = await Promise.all([
-      db.from("videos").select("title,description").eq("id", act.video_id).single(),
+    const [pool, stats, range] = await Promise.all([
+      availableQuestions(userId, act.video_id, Number(act.resume_position)),
       getSkillStats(userId),
-      db.from("saved_vocabulary").select("term").eq("user_id", userId).eq("learned", false).order("created_at", { ascending: false }).limit(25),
-      db.from("user_answers").select("skill,generated_questions(prompt)").eq("user_id", userId).eq("is_correct", false).order("answered_at", { ascending: false }).limit(8),
+      getSetting("questions_per_checkpoint", { min: 3, max: 5 }) as Promise<{ min: number; max: number }>,
     ]);
-    const range = (await getSetting("questions_per_checkpoint", { min: 3, max: 5 })) as { min: number; max: number };
-    const count = questionCountFor(wordCount(act.transcript_excerpt), range.min, range.max);
-    const skills = planQuestionSkills(stats, count);
-    const { weaknesses } = strengthsAndWeaknesses(stats);
-    const level = profile.cefr_level ?? "B1";
-    const prompt = questionsPrompt({
-      videoTitle: video?.title ?? "",
-      videoContext: video?.description ?? "",
-      level,
-      skills,
-      transcript: act.transcript_excerpt,
-      weakSkills: weaknesses,
-      unknownWords: (vocab ?? []).map((v) => v.term),
-      recentMistakes: (wrong ?? []).map((w) => `${SKILL_LABELS[w.skill as Skill]}: ${(w.generated_questions as unknown as { prompt: string } | null)?.prompt ?? ""}`),
-    });
-
-    const ai = getAIProvider();
-    let questions;
-    let lastErr: unknown;
-    for (let attempt = 0; attempt < 2 && !questions; attempt++) {
-      try {
-        const { data, usage } = await ai.generateObject({ feature: "questions", model, system: QUESTIONS_SYSTEM, prompt, schema: QuestionSetOutput, maxTokens: 6000, effort: "medium" });
-        await logAIUsage(userId, "questions", usage);
-        questions = validateQuestionSet(data, skills.length);
-      } catch (e) {
-        lastErr = e;
-        if (e instanceof AIError && e.kind !== "invalid_output") break;
-      }
+    if (!pool.length) {
+      await db.from("learning_activities").update({
+        status: "skipped", completed_at: new Date().toISOString(),
+        feedback: { reason: "no_questions", message: "Não há perguntas cadastradas para este trecho. Continue assistindo!" },
+      }).eq("id", act.id);
+      return { status: "skipped" };
     }
-    if (!questions) throw lastErr ?? new Error("Falha ao gerar perguntas");
-
-    const rows = questions.map((q, i) => ({
-      activity_id: act.id,
-      user_id: userId,
-      position: i,
-      skill: q.skill,
-      prompt: q.prompt,
-      quote: q.quote,
-      quote_time: q.quote_time_seconds,
-      options: q.options,
-      correct_index: q.correct_index,
-      explanation_pt: q.explanation_pt,
-      structure_note: q.structure_note,
-      examples: q.examples,
-      difficulty: level,
+    try {
+      await consumeUsage(userId, "activities", profile.timezone);
+    } catch (e) {
+      await db.from("learning_activities").update({ status: "pending" }).eq("id", act.id);
+      throw e;
+    }
+    const chosen = pickQuestions(pool, { ranges: act.segment_ranges as Range[], level: profile.cefr_level, stats, max: Math.max(1, range.max) });
+    const rows = chosen.map((q, i) => ({
+      activity_id: act.id, user_id: userId, position: i, source_question_id: q.id,
+      skill: q.skill, prompt: q.prompt, quote: q.quote ?? null, quote_time: q.time_seconds,
+      options: q.options, correct_index: q.correct_index, explanation_pt: q.explanation_pt,
+      structure_note: q.structure_note ?? null, examples: q.examples ?? [], difficulty: q.cefr_level ?? null,
     }));
     const { error: insErr } = await db.from("generated_questions").upsert(rows, { onConflict: "activity_id,position", ignoreDuplicates: true });
     if (insErr) throw new Error(insErr.message);
     await db.from("learning_activities").update({ status: "ready", question_count: rows.length }).eq("id", act.id);
     return { status: "ready" };
   } catch (e) {
-    const message = e instanceof AIError ? e.message : "Não foi possível gerar as perguntas agora.";
-    log.error("activity.generate", { activityId: act.id, error: e instanceof Error ? e.message : String(e) });
-    if (!(e instanceof AIError && e.kind === "budget")) await logAIUsage(userId, "questions", null, e instanceof Error ? e.message : String(e), model);
-    await refundUsage(userId, "ai_activities", profile.timezone);
-    await db.from("learning_activities").update({ status: "failed", error_message: message }).eq("id", act.id);
-    return { status: "failed", error: message };
+    if (e instanceof HttpError) throw e;
+    log.error("activity.prepare", { activityId: act.id, error: e instanceof Error ? e.message : String(e) });
+    await db.from("learning_activities").update({ status: "failed", error_message: "Não foi possível carregar as perguntas agora." }).eq("id", act.id);
+    return { status: "failed", error: "Não foi possível carregar as perguntas agora." };
   }
 }
 
@@ -236,7 +171,7 @@ export async function completeActivity(userId: string, profile: { cefr_level: Ce
   const missedSkills = [...new Set((ans ?? []).filter((a) => !a.is_correct).map((a) => a.skill as Skill))];
   const recommendation = missedSkills.length
     ? `Vamos reforçar ${missedSkills.map((s) => SKILL_LABELS[s].toLowerCase()).join(" e ")} nos próximos trechos.`
-    : "Mandou bem! As próximas perguntas vão ficar um pouco mais desafiadoras.";
+    : "Mandou bem! Continue assim.";
   const feedback = { strengths, weaknesses, missedSkills, recommendation };
 
   const { data: done } = await db.from("learning_activities")
@@ -256,7 +191,7 @@ export async function completeActivity(userId: string, profile: { cefr_level: Ce
   return { activity: await getActivityForClient(userId, activityId), achievements, levelSuggestion };
 }
 
-/** Pular (ex.: limite do plano atingido ou falha persistente da IA). */
+/** Pular (ex.: limite diário do plano atingido). */
 export async function skipActivity(userId: string, activityId: string) {
   const db = createAdminClient();
   const act = await loadActivity(userId, activityId);

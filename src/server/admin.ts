@@ -108,3 +108,18 @@ export async function saveSubtitle(videoId: string, input: { language: string; l
   if (error) throw new HttpError(400, `Não foi possível salvar a legenda: ${error.message}`);
   return { cueCount: cues.length, lastCueEnd: cues[cues.length - 1].e };
 }
+
+export const GlossaryInput = z.object({
+  term: z.string().trim().min(1).max(80),
+  translation: z.string().trim().min(1).max(200),
+  context_meaning: z.string().trim().max(500).default(""),
+  part_of_speech: z.string().trim().max(40).default(""),
+  pronunciation: z.string().trim().max(120).default(""),
+  example_en: z.string().trim().max(300).default(""),
+  example_pt: z.string().trim().max(300).default(""),
+});
+export type GlossaryInput = z.infer<typeof GlossaryInput>;
+
+export function dbError(error: { code?: string; message: string }, duplicate = "Registro duplicado.") {
+  return new HttpError(error.code === "23505" ? 409 : 400, error.code === "23505" ? duplicate : `Não foi possível salvar: ${error.message}`);
+}

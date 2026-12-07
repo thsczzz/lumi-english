@@ -49,15 +49,38 @@ describe("admin", () => {
   });
 
   it("altera configurações e limites do plano", async () => {
-    const { data: before } = await admin.from("usage_limits").select("daily_limit").eq("plan_id", "premium").eq("metric", "chat_messages").single();
+    const { data: before } = await admin.from("usage_limits").select("daily_limit").eq("plan_id", "premium").eq("metric", "activities").single();
     const { data: plan } = await admin.from("plans").select("*").eq("id", "premium").single();
-    const r = await call(boss, "PUT", "/api/admin/plans/premium", { name: plan.name, description: plan.description, price_cents: plan.price_cents, features: plan.features, is_active: true, catalog_limit: null, limits: { ai_activities: 40, dictionary_lookups: 300, chat_messages: 201 } });
+    const r = await call(boss, "PUT", "/api/admin/plans/premium", { name: plan.name, description: plan.description, price_cents: plan.price_cents, features: plan.features, is_active: true, catalog_limit: null, limits: { activities: 41 } });
     expect(r.status).toBe(200);
-    const { data: after } = await admin.from("usage_limits").select("daily_limit").eq("plan_id", "premium").eq("metric", "chat_messages").single();
-    expect(after!.daily_limit).toBe(201);
-    await admin.from("usage_limits").update({ daily_limit: before!.daily_limit }).eq("plan_id", "premium").eq("metric", "chat_messages");
-    const bad = await call(boss, "PUT", "/api/admin/settings", { checkpoint_interval_seconds: 10, questions_min: 3, questions_max: 5, min_transcript_words: 12, level_change_min_answers: 30 });
+    const { data: after } = await admin.from("usage_limits").select("daily_limit").eq("plan_id", "premium").eq("metric", "activities").single();
+    expect(after!.daily_limit).toBe(41);
+    await admin.from("usage_limits").update({ daily_limit: before!.daily_limit }).eq("plan_id", "premium").eq("metric", "activities");
+    const bad = await call(boss, "PUT", "/api/admin/settings", { checkpoint_interval_seconds: 10, questions_max: 5, level_change_min_answers: 30 });
     expect(bad.status).toBe(400);
+  });
+
+  it("cadastra, valida, edita e importa perguntas e glossário", async () => {
+    const q = { time_seconds: 2, skill: "listening", prompt: "O que a pessoa diz?", options: ["Hello there", "Goodbye"], correct_index: 0, explanation_pt: "Ela diz \"Hello there\"." };
+    const bad = await call(boss, "POST", `/api/admin/videos/${videoId}/questions`, { ...q, correct_index: 3 });
+    expect(bad.status).toBe(400);
+    const dup = await call(boss, "POST", `/api/admin/videos/${videoId}/questions`, { ...q, options: ["Hi", "hi"] });
+    expect(dup.status).toBe(400);
+    const c = await call<{ ids: string[] }>(boss, "POST", `/api/admin/videos/${videoId}/questions`, q);
+    expect(c.status).toBe(200);
+    const u = await call(boss, "PUT", `/api/admin/questions/${c.body.ids[0]}`, { ...q, prompt: "Qual é a saudação?" });
+    expect(u.status).toBe(200);
+    const bulk = await call<{ created: number }>(boss, "POST", `/api/admin/videos/${videoId}/questions`, { questions: [{ ...q, time_seconds: 5 }, { ...q, time_seconds: 6, skill: "grammar" }] });
+    expect(bulk.body.created).toBe(2);
+    const g = await call(boss, "POST", `/api/admin/videos/${videoId}/glossary`, { term: "there", translation: "aí, lá" });
+    expect(g.status).toBe(200);
+    expect((await call(boss, "POST", `/api/admin/videos/${videoId}/glossary`, { term: "There ", translation: "lá" })).status).toBe(409);
+    const gb = await call<{ created: number }>(boss, "POST", `/api/admin/videos/${videoId}/glossary`, { terms: [{ term: "hello", translation: "olá" }, { term: "there", translation: "lá" }] });
+    expect(gb.body.created).toBe(2);
+    const { data: terms } = await admin.from("video_glossary").select("term, translation").eq("video_id", videoId).order("term");
+    expect(terms).toEqual([{ term: "hello", translation: "olá" }, { term: "there", translation: "lá" }]);
+    const { count } = await admin.from("video_questions").select("id", { count: "exact", head: true }).eq("video_id", videoId);
+    expect(count).toBe(3);
   });
 
   it("páginas do painel abrem para o admin", async () => {

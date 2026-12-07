@@ -15,7 +15,7 @@ export default async function CatalogPage() {
     <div className="space-y-6 animate-fade-up">
       <div>
         <h1 className="font-display text-3xl font-bold tracking-tight">Catálogo</h1>
-        <p className="mt-1 text-muted">Escolha algo para assistir. A cada 5 minutos, o Lumi pausa e faz perguntas sobre o trecho.</p>
+        <p className="mt-1 text-muted">Escolha algo para assistir. A cada 10 minutos, o Lumi pausa e faz perguntas sobre o trecho.</p>
       </div>
       <div className="flex items-start gap-2.5 rounded-xl border border-ukblue/25 bg-ukblue/8 px-4 py-3 text-sm text-[#c5cffd]">
         <Info className="mt-0.5 h-4 w-4 shrink-0" />

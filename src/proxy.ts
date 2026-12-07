@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-const PROTECTED = ["/dashboard", "/catalogo", "/assistir", "/atividade", "/palavras", "/revisao", "/conversar", "/perfil", "/conquistas", "/progresso", "/planos", "/onboarding", "/admin"];
+const PROTECTED = ["/dashboard", "/catalogo", "/assistir", "/atividade", "/palavras", "/revisao", "/perfil", "/conquistas", "/progresso", "/planos", "/onboarding", "/admin"];
 const AUTH_PAGES = ["/entrar", "/cadastro"];
 
 export async function proxy(request: NextRequest) {

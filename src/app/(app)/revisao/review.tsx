@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Mascot } from "@/components/mascot/mascot";
 import { ProgressBar } from "@/components/ui/progress";
 import { useToast } from "@/components/ui/toast";
-import { speak } from "@/components/player/dictionary-panel";
+import { speak } from "@/components/player/glossary-panel";
 import { api } from "@/lib/api";
 import { GRADE_LABELS, type Grade } from "@/lib/srs";
 import { relativeDays } from "@/lib/format";

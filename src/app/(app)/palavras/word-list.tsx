@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ButtonLink } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/toast";
-import { speak } from "@/components/player/dictionary-panel";
+import { speak } from "@/components/player/glossary-panel";
 import { api } from "@/lib/api";
 import { relativeDays } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -26,7 +26,7 @@ export function WordList({ words }: { words: Word[] }) {
     (filter === "all" || (filter === "due" ? new Date(w.due_at).getTime() <= now : w.learned))), [words, q, filter, removed, now]);
 
   if (!words.length) {
-    return <EmptyState title="Nenhuma palavra salva ainda" description="Durante um vídeo, clique em qualquer palavra da legenda e toque em “Salvar nos favoritos”." mascot="music" action={<ButtonLink href="/catalogo">Escolher um vídeo</ButtonLink>} />;
+    return <EmptyState title="Nenhuma palavra salva ainda" description="Durante um vídeo, clique numa palavra sublinhada da legenda e toque em “Salvar em Minhas palavras”." mascot="music" action={<ButtonLink href="/catalogo">Escolher um vídeo</ButtonLink>} />;
   }
   const due = words.filter((w) => new Date(w.due_at).getTime() <= now).length;
 

@@ -12,8 +12,7 @@ export const metadata = { title: "Planos" };
 
 const FEATURE_LABELS: Record<string, string> = {
   premium_catalog: "Catálogo ampliado (títulos Premium)",
-  dictionary: "Dicionário inteligente nas legendas",
-  chat: "Assistente de conversação",
+  glossary: "Glossário nas legendas e revisão espaçada",
   full_stats: "Estatísticas completas",
 };
 
@@ -61,9 +60,9 @@ export default async function PlansPage() {
               <p className="mt-1 text-sm text-muted">{p.description}</p>
               <p className="mt-5 font-display text-4xl font-bold">{p.price_cents ? `R$ ${(p.price_cents / 100).toFixed(2).replace(".", ",")}` : "Grátis"}<span className="text-base font-medium text-muted">{p.price_cents ? "/mês" : ""}</span></p>
               <ul className="mt-6 space-y-2.5 text-sm">
-                {pl.map((l) => <li key={l.metric} className="flex items-center gap-2"><Check className="h-4 w-4 text-success" /> {l.daily_limit === null ? "Ilimitadas" : l.daily_limit} {METRIC_LABELS[l.metric as Metric]} por dia</li>)}
+                {pl.map((l) => <li key={l.metric} className="flex items-center gap-2"><Check className="h-4 w-4 text-success" /> {l.daily_limit === null ? `${METRIC_LABELS[l.metric as Metric]} ilimitadas`.replace(/^./, (c) => c.toUpperCase()) : `${l.daily_limit} ${METRIC_LABELS[l.metric as Metric]} por dia`}</li>)}
                 {Object.entries(FEATURE_LABELS).map(([k, label]) => {
-                  const on = Boolean((p.features as Record<string, boolean>)[k]);
+                  const on = k === "glossary" || Boolean((p.features as Record<string, boolean>)[k]);
                   return <li key={k} className={cn("flex items-center gap-2", !on && "text-subtle")}>{on ? <Check className="h-4 w-4 text-success" /> : <X className="h-4 w-4" />} {label}</li>;
                 })}
                 <li className="flex items-center gap-2"><Check className="h-4 w-4 text-success" /> Acompanhamento de progresso e gamificação</li>

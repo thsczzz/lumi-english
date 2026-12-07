@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Clapperboard, BookMarked, Repeat2, MessageCircle, Trophy, BarChart3, Crown, Shield, Flame, Sparkles, LogOut, User } from "lucide-react";
+import { Home, Clapperboard, BookMarked, Repeat2, Trophy, BarChart3, Crown, Shield, Flame, Sparkles, LogOut, User } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { LevelBadge } from "@/components/ui/badge";
 import { cn } from "@/lib/cn";
@@ -13,11 +13,10 @@ const NAV = [
   { href: "/catalogo", label: "Catálogo", icon: Clapperboard },
   { href: "/palavras", label: "Minhas palavras", icon: BookMarked },
   { href: "/revisao", label: "Revisão", icon: Repeat2 },
-  { href: "/conversar", label: "Conversar", icon: MessageCircle },
   { href: "/progresso", label: "Progresso", icon: BarChart3 },
   { href: "/conquistas", label: "Conquistas", icon: Trophy },
 ];
-const MOBILE = ["/dashboard", "/catalogo", "/revisao", "/conversar", "/perfil"];
+const MOBILE = ["/dashboard", "/catalogo", "/palavras", "/revisao", "/perfil"];
 
 export type ShellUser = { name: string; level: Cefr | null; streak: number; xp: number; isAdmin: boolean; plan: string; dueReviews: number };
 

@@ -13,9 +13,8 @@ export default async function AdminPlans() {
   return (
     <div className="space-y-6">
       <SettingsEditor initial={{
-        checkpoint_interval_seconds: Number(s.checkpoint_interval_seconds ?? 300),
+        checkpoint_interval_seconds: Number(s.checkpoint_interval_seconds ?? 600),
         questions_min: qpc.min, questions_max: qpc.max,
-        min_transcript_words: Number(s.min_transcript_words ?? 12),
         level_change_min_answers: Number(s.level_change_min_answers ?? 30),
       }} />
       <PlansEditor plans={(plans ?? []).map((p) => ({

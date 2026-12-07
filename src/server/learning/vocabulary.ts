@@ -1,51 +1,24 @@
 import "server-only";
-import crypto from "node:crypto";
 import { createAdminClient } from "../supabase/server";
 import { HttpError } from "../http";
-import { consumeUsage, refundUsage } from "../plans";
-import { getAIProvider } from "../ai";
-import { AIError } from "../ai/types";
-import { assertBudget, logAIUsage } from "../ai/usage";
-import { DICTIONARY_SYSTEM, dictionaryPrompt } from "../ai/prompts";
-import { DictionaryOutput } from "../ai/schemas";
-import { env } from "../env";
 import { nextReview, type Grade } from "@/lib/srs";
 import { XP } from "@/lib/gamification";
-import type { Cefr } from "@/lib/cefr";
 import { recordStudy, checkAchievements } from "./progress";
 
 export function normalizeTerm(t: string) {
   return t.trim().replace(/^[^A-Za-z']+|[^A-Za-z']+$/g, "").replace(/\s+/g, " ").slice(0, 80);
 }
 
-/** Dicionário contextual com cache global (mesma palavra + mesma fala = sem nova chamada à IA). */
-export async function lookup(userId: string, profile: { cefr_level: Cefr | null; timezone: string }, rawTerm: string, line: string) {
-  const term = normalizeTerm(rawTerm);
-  if (!term) throw new HttpError(400, "Selecione uma palavra.");
-  const level = profile.cefr_level ?? "B1";
-  const key = crypto.createHash("sha256").update(`${term.toLowerCase()}|${line.trim().toLowerCase()}|${level}`).digest("hex");
-  const db = createAdminClient();
-  const { data: cached } = await db.from("dictionary_cache").select("result,hits").eq("cache_key", key).maybeSingle();
-  if (cached) {
-    await db.from("dictionary_cache").update({ hits: cached.hits + 1 }).eq("cache_key", key);
-    return { ...(cached.result as DictionaryOutput), cached: true };
-  }
-  await consumeUsage(userId, "dictionary_lookups", profile.timezone);
-  const model = env.model("dictionary");
-  try {
-    await assertBudget();
-    const { data, usage } = await getAIProvider().generateObject({
-      feature: "dictionary", model, system: DICTIONARY_SYSTEM, prompt: dictionaryPrompt(term, line.slice(0, 400), level),
-      schema: DictionaryOutput, maxTokens: 1500, effort: "low",
-    });
-    await logAIUsage(userId, "dictionary", usage);
-    if (usage.provider !== "mock") await db.from("dictionary_cache").upsert({ cache_key: key, term, result: data });
-    return { ...data, cached: false };
-  } catch (e) {
-    await refundUsage(userId, "dictionary_lookups", profile.timezone);
-    await logAIUsage(userId, "dictionary", null, e instanceof Error ? e.message : String(e), model);
-    throw new HttpError(503, e instanceof AIError ? e.message : "Dicionário indisponível no momento.");
-  }
+export type GlossaryEntry = {
+  id: string; term: string; translation: string; context_meaning: string; part_of_speech: string;
+  pronunciation: string; example_en: string; example_pt: string;
+};
+
+/** Glossário do vídeo (cadastrado no painel). Termos mais longos primeiro, para casar expressões antes de palavras soltas. */
+export async function getGlossary(videoId: string): Promise<GlossaryEntry[]> {
+  const { data } = await createAdminClient().from("video_glossary")
+    .select("id,term,translation,context_meaning,part_of_speech,pronunciation,example_en,example_pt").eq("video_id", videoId);
+  return ((data ?? []) as GlossaryEntry[]).sort((x, y) => y.term.length - x.term.length);
 }
 
 export type SaveWordInput = {

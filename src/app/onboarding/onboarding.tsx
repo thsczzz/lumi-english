@@ -63,7 +63,7 @@ export function Onboarding({ name, items }: { name: string; items: Item[] }) {
       <div className="flex animate-fade-up flex-col items-center text-center">
         <Mascot variant="wave" size={190} float priority />
         <h1 className="mt-6 font-display text-4xl font-bold tracking-tight">Oi{name ? `, ${name}` : ""}! Eu sou o Lumi.</h1>
-        <p className="mt-3 max-w-md text-lg text-muted">Vou te ajudar a aprender inglês assistindo filmes e séries. A cada 5 minutos eu pauso e faço algumas perguntas sobre o que você ouviu.</p>
+        <p className="mt-3 max-w-md text-lg text-muted">Vou te ajudar a aprender inglês assistindo filmes e séries. A cada 10 minutos eu pauso e faço algumas perguntas sobre o que você ouviu.</p>
         <Button size="lg" className="mt-8" onClick={() => setStep("choose")}>Vamos começar</Button>
       </div>
     );

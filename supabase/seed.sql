@@ -2,26 +2,21 @@
 -- O catálogo de vídeos é importado por `npm run catalog:import` (baixa as legendas das fontes autorizadas).
 
 insert into public.app_settings (key, value, description) values
-  ('checkpoint_interval_seconds', '300', 'Intervalo de reprodução efetiva entre pausas automáticas (segundos)'),
+  ('checkpoint_interval_seconds', '600', 'Intervalo de reprodução efetiva entre pausas automáticas (segundos)'),
   ('questions_per_checkpoint', '{"min":3,"max":5}', 'Quantidade de perguntas por checkpoint'),
-  ('min_transcript_words', '12', 'Mínimo de palavras de diálogo no trecho para gerar perguntas'),
   ('level_change_min_answers', '30', 'Respostas mínimas antes de sugerir mudança de nível')
 on conflict (key) do nothing;
 
 insert into public.plans (id, name, description, price_cents, features, catalog_limit, sort_order) values
   ('free', 'Gratuito', 'Comece a aprender com séries e filmes.', 0,
-   '{"dictionary":true,"chat":true,"full_stats":false,"premium_catalog":false}', 6, 0),
-  ('premium', 'Premium', 'Catálogo ampliado, mais IA e estatísticas completas.', 2990,
-   '{"dictionary":true,"chat":true,"full_stats":true,"premium_catalog":true}', null, 1)
+   '{"full_stats":false,"premium_catalog":false}', 6, 0),
+  ('premium', 'Premium', 'Catálogo completo, atividades ilimitadas e estatísticas completas.', 2990,
+   '{"full_stats":true,"premium_catalog":true}', null, 1)
 on conflict (id) do nothing;
 
 insert into public.usage_limits (plan_id, metric, daily_limit) values
-  ('free', 'ai_activities', 4),
-  ('free', 'dictionary_lookups', 15),
-  ('free', 'chat_messages', 10),
-  ('premium', 'ai_activities', 40),
-  ('premium', 'dictionary_lookups', 300),
-  ('premium', 'chat_messages', 200)
+  ('free', 'activities', 6),
+  ('premium', 'activities', null)
 on conflict do nothing;
 
 insert into public.video_categories (slug, name, sort_order) values

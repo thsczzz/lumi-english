@@ -5,7 +5,8 @@ import { ArrowLeft, Play, Pause, RotateCcw, RotateCw, Volume2, VolumeX, Maximize
 import { WatchTracker } from "@/lib/watch-time";
 import { activeCueIndex, formatClock, type Cue, type Range } from "@/lib/vtt";
 import { api, ApiError } from "@/lib/api";
-import { DictionaryPanel } from "./dictionary-panel";
+import { GlossaryPanel, type GlossaryEntry } from "./glossary-panel";
+import { segmentLine } from "@/lib/glossary";
 import { ActivityPanel } from "./activity-panel";
 import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ type SubMode = "en" | "pt" | "both" | "off";
 export type WatchVideo = {
   id: string; slug: string; title: string; video_url: string; video_url_fallback: string | null; duration_seconds: number;
   cover_url: string | null; subtitleLanguages: string[]; license: string; source_name: string;
+  glossary: GlossaryEntry[];
 };
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5];
@@ -53,7 +55,8 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
   const [menu, setMenu] = useState<"speed" | "subs" | null>(null);
   const [subMode, setSubMode] = useState<SubMode>(defaultSubtitles);
   const [cues, setCues] = useState<{ en: Cue[]; pt: Cue[] }>({ en: [], pt: [] });
-  const [lookup, setLookup] = useState<{ term: string; line: string } | null>(null);
+  const [lookup, setLookup] = useState<{ entry: GlossaryEntry; line: string } | null>(null);
+  const glossaryTerms = useMemo(() => video.glossary.map((g) => g.term), [video.glossary]);
   const [activityId, setActivityId] = useState<string | null>(null);
   const [credit, setCredit] = useState(0); // segundos efetivos desde a última pausa (estimativa local)
   const [controlsVisible, setControlsVisible] = useState(true);
@@ -236,9 +239,9 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
   const enCue = useMemo(() => { const i = activeCueIndex(cues.en, time); return i >= 0 ? cues.en[i] : null; }, [cues.en, time]);
   const ptCue = useMemo(() => { const i = activeCueIndex(cues.pt, time); return i >= 0 ? cues.pt[i] : null; }, [cues.pt, time]);
 
-  function openWord(word: string, line: string) {
+  function openWord(entry: GlossaryEntry, line: string) {
     videoRef.current?.pause();
-    setLookup({ term: word, line });
+    setLookup({ entry, line });
   }
 
   function continueAfterActivity(resume: number) {
@@ -303,13 +306,13 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
               <p className="pointer-events-auto max-w-4xl rounded-lg bg-black/75 px-3 py-1.5 font-semibold leading-snug text-white [text-shadow:0_1px_2px_#000] md:text-2xl" lang="en">
                 {enCue.t.split("\n").map((line, li) => (
                   <span key={li} className="block">
-                    {line.split(/(\s+)/).map((tok, i) => {
-                      const word = tok.replace(/^[^A-Za-z']+|[^A-Za-z']+$/g, "");
-                      if (!word) return <span key={i}>{tok}</span>;
+                    {segmentLine(line, glossaryTerms).map((seg, i) => {
+                      const entry = seg.term !== null ? video.glossary[seg.term] : null;
+                      if (!entry) return <span key={i}>{seg.text}</span>;
                       return (
-                        <button key={i} type="button" className="cue-word" data-active={lookup?.term === word || undefined}
-                          onClick={(e) => { e.stopPropagation(); openWord(word, enCue.t.replace(/\n/g, " ")); }} aria-label={`Ver significado de ${word}`}>
-                          {tok}
+                        <button key={i} type="button" className="cue-word" data-glossary data-active={lookup?.entry.id === entry.id || undefined}
+                          onClick={(e) => { e.stopPropagation(); openWord(entry, enCue.t.replace(/\n/g, " ")); }} aria-label={`Ver significado de ${entry.term}`}>
+                          {seg.text}
                         </button>
                       );
                     })}
@@ -347,7 +350,7 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
         {/* Dicionário */}
         {lookup && !activityId && (
           <div className="fixed inset-0 z-[60] flex items-end justify-center overflow-y-auto bg-black/60 p-3 md:absolute md:z-10 md:items-center md:bg-black/40" onClick={(e) => { if (e.target === e.currentTarget) setLookup(null); }}>
-            <DictionaryPanel key={`${lookup.term}|${lookup.line}`} term={lookup.term} line={lookup.line} videoId={video.id} onClose={() => setLookup(null)} />
+            <GlossaryPanel key={lookup.entry.id} entry={lookup.entry} line={lookup.line} videoId={video.id} onClose={() => setLookup(null)} />
           </div>
         )}
 
@@ -406,7 +409,7 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
           <div className="mb-1.5 flex justify-between text-xs text-muted"><span>Tempo efetivo até a próxima pausa</span><span>{Math.floor(credit / 60)}:{String(Math.floor(credit % 60)).padStart(2, "0")} / {Math.round(interval / 60)} min</span></div>
           <div className="h-1.5 overflow-hidden rounded-full bg-white/8"><div className="h-full rounded-full bg-gradient-to-r from-primary to-lilac transition-[width]" style={{ width: `${Math.min(100, (credit / interval) * 100)}%` }} /></div>
         </div>
-        <p className="text-xs text-subtle sm:max-w-xs">Só conta o tempo realmente reproduzido. Pausas e avanços manuais não contam. Clique numa palavra da legenda para ver o significado.</p>
+        <p className="text-xs text-subtle sm:max-w-xs">Só conta o tempo realmente reproduzido. Pausas e avanços manuais não contam. Palavras sublinhadas na legenda têm explicação: clique para ver o significado.</p>
       </div>
       <p className="text-xs text-subtle">Fonte: {video.source_name} · Licença: {video.license}</p>
     </div>

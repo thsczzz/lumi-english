@@ -8,6 +8,10 @@
  * Uso:  npm run catalog:import            (usa .env.local)
  *       npm run catalog:import -- --only=tears-of-steel,sintel
  *
+ * Também importa perguntas e glossário de data/content/<slug>.json (quando existir).
+ * Perguntas só entram se o vídeo ainda não tiver nenhuma (não sobrescreve o que foi editado no painel);
+ * termos do glossário são atualizados pelo termo.
+ *
  * Seguro para rodar várias vezes: atualiza pelo slug, sem duplicar.
  */
 import { readFileSync, existsSync } from "node:fs";
@@ -95,8 +99,24 @@ async function main() {
       }, { onConflict: "video_id,language" });
       if (se) console.error(`  ✗ ${item.slug} (${s.language}): ${se.message}`);
     }
+    const contentFile = resolve(`data/content/${item.slug}.json`);
+    let contentNote = "";
+    if (existsSync(contentFile)) {
+      const content = JSON.parse(readFileSync(contentFile, "utf8")) as { questions?: Record<string, unknown>[]; glossary?: Record<string, unknown>[] };
+      const { count } = await db.from("video_questions").select("id", { count: "exact", head: true }).eq("video_id", v.id);
+      if (!count && content.questions?.length) {
+        const { error: qe } = await db.from("video_questions").insert(content.questions.map((q) => ({ cefr_level: null, quote: null, structure_note: null, examples: [], ...q, video_id: v.id })));
+        if (qe) console.error(`  ✗ ${item.slug} (perguntas): ${qe.message}`);
+        else contentNote += `, ${content.questions.length} perguntas`;
+      }
+      if (content.glossary?.length) {
+        const { error: ge } = await db.from("video_glossary").upsert(content.glossary.map((g) => ({ context_meaning: "", part_of_speech: "", pronunciation: "", example_en: "", example_pt: "", ...g, video_id: v.id })), { onConflict: "video_id,term_key" });
+        if (ge) console.error(`  ✗ ${item.slug} (glossário): ${ge.message}`);
+        else contentNote += `, ${content.glossary.length} termos no glossário`;
+      }
+    }
     okCount++;
-    console.log(`  ✓ ${item.title} — ${subs.map((s) => s.language).join(", ") || "sem legendas"}${hasEnglish ? "" : " (rascunho: falta legenda em inglês)"}`);
+    console.log(`  ✓ ${item.title} — legendas: ${subs.map((s) => s.language).join(", ") || "nenhuma"}${contentNote}${hasEnglish ? "" : " (rascunho: falta legenda em inglês)"}`);
   }
   console.log(`\nCatálogo importado: ${okCount}/${items.length} conteúdo(s).`);
 }

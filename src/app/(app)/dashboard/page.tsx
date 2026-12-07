@@ -145,7 +145,7 @@ export default async function DashboardPage() {
           </div>
         </Card>
       )}
-      <p className="flex items-center gap-1.5 text-xs text-subtle"><Sparkles className="h-3.5 w-3.5" /> Dica: clique em qualquer palavra da legenda durante o vídeo para ver o significado.</p>
+      <p className="flex items-center gap-1.5 text-xs text-subtle"><Sparkles className="h-3.5 w-3.5" /> Dica: clique nas palavras sublinhadas da legenda durante o vídeo para ver o significado.</p>
     </div>
   );
 }

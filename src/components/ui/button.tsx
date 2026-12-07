@@ -6,7 +6,7 @@ import { Spinner } from "./spinner";
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "outline";
 type Size = "sm" | "md" | "lg" | "icon";
 
-const base = "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-150 disabled:opacity-50 disabled:pointer-events-none select-none active:scale-[0.98]";
+const base = "inline-flex shrink-0 items-center whitespace-nowrap justify-center gap-2 rounded-xl font-semibold transition-all duration-150 disabled:opacity-50 disabled:pointer-events-none select-none active:scale-[0.98]";
 const variants: Record<Variant, string> = {
   primary: "bg-primary text-white hover:bg-primary-hover shadow-[var(--shadow-glow)]",
   secondary: "bg-surface-3 text-ink hover:bg-[#2e2846]",

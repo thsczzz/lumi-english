@@ -11,7 +11,7 @@ import type { Cefr } from "@/lib/cefr";
 export default async function AdminVideos() {
   const { data } = await createAdminClient()
     .from("videos")
-    .select("id, slug, title, kind, cefr_level, duration_seconds, is_published, is_premium, is_demo, license, cover_url, subtitles(language), video_categories(name)")
+    .select("id, slug, title, kind, cefr_level, duration_seconds, is_published, is_premium, is_demo, license, cover_url, subtitles(language), video_categories(name), video_questions(count), video_glossary(count)")
     .order("created_at", { ascending: false });
   const videos = data ?? [];
   return (
@@ -24,8 +24,8 @@ export default async function AdminVideos() {
         <EmptyState title="Nenhum conteúdo ainda" description="Cadastre um vídeo autorizado ou rode `npm run catalog:import` para importar o catálogo de demonstração." />
       ) : (
         <Card className="overflow-x-auto p-0">
-          <table className="w-full min-w-[720px] text-sm">
-            <thead className="text-left text-muted"><tr><th className="p-3">Título</th><th>Tipo</th><th>Nível</th><th>Duração</th><th>Legendas</th><th>Licença</th><th>Status</th></tr></thead>
+          <table className="w-full min-w-[860px] text-sm">
+            <thead className="text-left text-muted"><tr><th className="p-3">Título</th><th>Tipo</th><th>Nível</th><th>Duração</th><th>Legendas</th><th>Perguntas</th><th>Glossário</th><th>Licença</th><th>Status</th></tr></thead>
             <tbody>
               {videos.map((v) => {
                 const subs = (v.subtitles as { language: string }[] | null) ?? [];
@@ -36,6 +36,8 @@ export default async function AdminVideos() {
                     <td><LevelBadge level={v.cefr_level as Cefr} /></td>
                     <td>{formatDuration(v.duration_seconds)}</td>
                     <td>{subs.length ? subs.map((s) => s.language.toUpperCase()).join(", ") : <span className="text-warning">nenhuma</span>}</td>
+                    <td>{(v.video_questions as unknown as { count: number }[])[0]?.count || <span className="text-warning">0</span>}</td>
+                    <td>{(v.video_glossary as unknown as { count: number }[])[0]?.count ?? 0}</td>
                     <td className="max-w-[160px] truncate">{v.license || <span className="text-warning">pendente</span>}</td>
                     <td className="space-x-1">
                       {v.is_published ? <Badge tone="success">Publicado</Badge> : <Badge>Rascunho</Badge>}

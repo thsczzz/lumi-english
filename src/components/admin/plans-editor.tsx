@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 
-const METRICS = { ai_activities: "Atividades com IA por dia", dictionary_lookups: "Consultas ao dicionário por dia", chat_messages: "Mensagens no chat por dia" } as const;
-const FEATURES: Record<string, string> = { dictionary: "Dicionário inteligente", chat: "Conversa com IA", full_stats: "Estatísticas completas", premium_catalog: "Catálogo Premium" };
+const METRICS = { activities: "Atividades (pausas com perguntas) por dia" } as const;
+const FEATURES: Record<string, string> = { full_stats: "Estatísticas completas", premium_catalog: "Catálogo Premium" };
 
 type Plan = { id: string; name: string; description: string; price_cents: number; features: Record<string, boolean>; is_active: boolean; catalog_limit: number | null; limits: Record<string, number | null> };
 
@@ -63,7 +63,7 @@ export function PlansEditor({ plans }: { plans: Plan[] }) {
   return <div className="grid gap-6 xl:grid-cols-2">{plans.map((p) => <PlanCard key={p.id} plan={p} />)}</div>;
 }
 
-type Settings = { checkpoint_interval_seconds: number; questions_min: number; questions_max: number; min_transcript_words: number; level_change_min_answers: number };
+type Settings = { checkpoint_interval_seconds: number; questions_min: number; questions_max: number; level_change_min_answers: number };
 
 export function SettingsEditor({ initial }: { initial: Settings }) {
   const [s, setS] = useState(initial);
@@ -83,9 +83,7 @@ export function SettingsEditor({ initial }: { initial: Settings }) {
       <CardHeader className="mb-4 p-0" title="Configurações de aprendizado" subtitle="Valem para novas sessões. Pausas já atingidas não são recalculadas." />
       <div className="grid gap-4 md:grid-cols-3">
         {field("checkpoint_interval_seconds", "Intervalo entre pausas (segundos)", `Atual: ${Math.round(s.checkpoint_interval_seconds / 60 * 10) / 10} min de reprodução efetiva`, { min: 60, max: 3600 })}
-        {field("questions_min", "Mínimo de perguntas por pausa", "1 a 10", { min: 1, max: 10 })}
-        {field("questions_max", "Máximo de perguntas por pausa", "1 a 10", { min: 1, max: 10 })}
-        {field("min_transcript_words", "Palavras mínimas no trecho", "Abaixo disso a pausa é pulada (trecho sem diálogo).", { min: 0, max: 500 })}
+        {field("questions_max", "Máximo de perguntas por pausa", "Se o trecho tiver mais perguntas cadastradas, as que sobrarem vão para a próxima pausa.", { min: 1, max: 10 })}
         {field("level_change_min_answers", "Respostas para sugerir mudança de nível", "Evita mudar o nível por uma única atividade.", { min: 10, max: 500 })}
       </div>
       <div className="mt-4 flex justify-end"><Button onClick={save} loading={busy}>Salvar configurações</Button></div>

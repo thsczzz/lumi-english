@@ -3,8 +3,8 @@ import { createAdminClient } from "../supabase/server";
 import { HttpError } from "../http";
 import { getSetting } from "../plans";
 import { applyCredit, creditHeartbeat } from "@/lib/watch-time";
-import { transcriptForRanges, type Range } from "@/lib/vtt";
-import { getEnglishCues } from "./subtitles";
+import type { Range } from "@/lib/vtt";
+import { availableQuestions } from "./questions";
 import { recordStudy, checkAchievements } from "./progress";
 import { XP } from "@/lib/gamification";
 
@@ -109,8 +109,8 @@ export async function heartbeat(
       const applied = applyCredit(nextState, credit, interval);
       nextState = applied.state;
       checkpoint = applied.checkpoint;
-      // Fim do vídeo com trecho relevante (≥ 90s) também vira atividade final
-      if (!checkpoint && completeNow && nextState.creditedSinceCheckpoint >= 90) {
+      // Fim do vídeo com trecho relevante (≥ 30s) também vira atividade final
+      if (!checkpoint && completeNow && nextState.creditedSinceCheckpoint >= 30) {
         checkpoint = { ranges: nextState.segmentRanges };
         nextState = { creditedSinceCheckpoint: 0, segmentRanges: [] };
       }
@@ -129,8 +129,9 @@ export async function heartbeat(
     if (!updated?.length) continue; // outra requisição atualizou antes: recalcula
 
     let activity = existingOpen ? { id: existingOpen.id, status: existingOpen.status, resumePosition: Number(existingOpen.resume_position) } : null;
+    // Só pausa se houver perguntas cadastradas ainda não feitas até este ponto do vídeo
+    if (checkpoint && (await availableQuestions(userId, session.video_id, position)).length === 0) checkpoint = null;
     if (checkpoint) {
-      const cues = await getEnglishCues(session.video_id);
       const ranges = checkpoint.ranges;
       const { data: act } = await db.from("learning_activities").upsert({
         user_id: userId,
@@ -140,7 +141,6 @@ export async function heartbeat(
         segment_start: ranges[0]?.[0] ?? position,
         segment_end: ranges[ranges.length - 1]?.[1] ?? position,
         resume_position: position,
-        transcript_excerpt: transcriptForRanges(cues, ranges),
       }, { onConflict: "user_id,video_id,checkpoint_index", ignoreDuplicates: true }).select("id,status,resume_position").maybeSingle();
       const row = act ?? (await db.from("learning_activities").select("id,status,resume_position").eq("user_id", userId).eq("video_id", session.video_id).eq("checkpoint_index", prog.checkpoints_reached + 1).single()).data;
       if (row) activity = { id: row.id, status: row.status, resumePosition: Number(row.resume_position) };

@@ -3,11 +3,10 @@ import { createAdminClient } from "./supabase/server";
 import { HttpError } from "./http";
 import { localDay } from "@/lib/gamification";
 
-export type Metric = "ai_activities" | "dictionary_lookups" | "chat_messages";
+export type Metric = "activities";
+export const METRICS: Metric[] = ["activities"];
 export const METRIC_LABELS: Record<Metric, string> = {
-  ai_activities: "atividades com IA",
-  dictionary_lookups: "consultas ao dicionário",
-  chat_messages: "mensagens no assistente",
+  activities: "atividades com perguntas",
 };
 
 export type PlanInfo = {
@@ -49,7 +48,7 @@ export async function consumeUsage(userId: string, metric: Metric, timezone: str
   return { used: data as number, limit };
 }
 
-/** Devolve uma unidade (ex.: quando a IA falhou e o usuário não recebeu nada). */
+/** Devolve uma unidade (ex.: quando a atividade não pôde ser montada). */
 export async function refundUsage(userId: string, metric: Metric, timezone: string) {
   const day = localDay(new Date(), timezone);
   const db = createAdminClient();

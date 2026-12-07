@@ -60,7 +60,7 @@ export function ActivityPanel({ activityId, onContinue }: { activityId: string; 
         r = { status: a.status, error: a.errorMessage ?? undefined };
         tries++;
       }
-      if (r.status === "failed") { setError(r.error ?? "Falha ao gerar perguntas."); setPhase("failed"); return; }
+      if (r.status === "failed") { setError(r.error ?? "Falha ao carregar as perguntas."); setPhase("failed"); return; }
       await load();
     } catch (e) {
       const err = e as ApiError;
@@ -135,7 +135,7 @@ export function ActivityPanel({ activityId, onContinue }: { activityId: string; 
           <Mascot variant="music" size={130} float />
           {header}
           <h2 className="font-display text-2xl font-bold">{phase === "loading" ? "Carregando…" : "Preparando suas perguntas"}</h2>
-          <p className="max-w-sm text-sm text-muted">O Lumi está lendo as falas do trecho que você acabou de assistir para criar exercícios do seu nível.</p>
+          <p className="max-w-sm text-sm text-muted">Separando as perguntas do trecho que você acabou de assistir.</p>
           <div className="mt-2 w-48"><div className="skeleton h-2 rounded-full" /></div>
         </div>
       </Shell>
@@ -147,7 +147,7 @@ export function ActivityPanel({ activityId, onContinue }: { activityId: string; 
       <Shell>
         <div className="flex flex-col items-center gap-4 py-4 text-center">
           <Mascot variant="sleep" size={120} />
-          <h2 className="font-display text-2xl font-bold">{phase === "limit" ? "Limite diário atingido" : "Não consegui criar as perguntas"}</h2>
+          <h2 className="font-display text-2xl font-bold">{phase === "limit" ? "Limite diário atingido" : "Não consegui carregar as perguntas"}</h2>
           <p className="max-w-sm text-sm text-muted">{error}</p>
           <div className="flex flex-wrap justify-center gap-2">
             {phase === "failed" && <Button onClick={generate}><RefreshCw className="h-4 w-4" /> Tentar de novo</Button>}
