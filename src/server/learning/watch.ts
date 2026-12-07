@@ -62,17 +62,18 @@ export type HeartbeatResult = {
 
 export async function heartbeat(
   userId: string,
-  timezone: string,
+  timezone: string | Promise<string>,
   input: { sessionId: string; seq: number; ranges: Range[]; position: number; ended?: boolean },
 ): Promise<HeartbeatResult> {
   const db = createAdminClient();
-  const { data: session } = await db.from("viewing_sessions").select("*").eq("id", input.sessionId).eq("user_id", userId).maybeSingle();
+  // Sessão (com a duração do vídeo) e intervalo saem juntos.
+  const [{ data: session }, interval] = await Promise.all([
+    db.from("viewing_sessions").select("*, videos(duration_seconds)").eq("id", input.sessionId).eq("user_id", userId).maybeSingle(),
+    getIntervalSeconds(),
+  ]);
   if (!session) throw new HttpError(404, "Sessão não encontrada.");
   if (session.ended_at) throw new HttpError(409, "Esta sessão foi encerrada (o vídeo foi aberto em outra aba).", "session_ended");
-  const interval = await getIntervalSeconds();
-
-  const { data: video } = await db.from("videos").select("id,duration_seconds").eq("id", session.video_id).single();
-  const duration = Number(video?.duration_seconds ?? 0);
+  const duration = Number((session.videos as { duration_seconds: number } | null)?.duration_seconds ?? 0);
 
   // Reenvio/duplicado: não credita de novo
   if (input.seq <= session.last_seq) {
@@ -85,18 +86,22 @@ export async function heartbeat(
   const wall = (now.getTime() - new Date(session.last_heartbeat_at).getTime()) / 1000;
   const credit = creditHeartbeat({ ranges: input.ranges, wallSecondsSinceLast: wall, videoDuration: duration });
 
-  await db.from("viewing_sessions").update({
-    last_heartbeat_at: now.toISOString(),
-    last_seq: input.seq,
-    credited_seconds: Number(session.credited_seconds) + credit.credited,
-    rejected_seconds: Number(session.rejected_seconds) + credit.rejected,
-  }).eq("id", session.id);
-
+  const loadProgress = () => db.from("viewing_progress").select("*").eq("user_id", userId).eq("video_id", session.video_id).single();
+  // Atualiza a sessão, procura atividade aberta e lê o progresso ao mesmo tempo.
   // Se já existe atividade pendente, o aluno deveria estar nela: não acumula para o próximo checkpoint.
-  const existingOpen = await getOpenActivity(userId, session.video_id);
+  const [, existingOpen, firstProg] = await Promise.all([
+    db.from("viewing_sessions").update({
+      last_heartbeat_at: now.toISOString(),
+      last_seq: input.seq,
+      credited_seconds: Number(session.credited_seconds) + credit.credited,
+      rejected_seconds: Number(session.rejected_seconds) + credit.rejected,
+    }).eq("id", session.id),
+    getOpenActivity(userId, session.video_id),
+    loadProgress(),
+  ]);
 
   for (let attempt = 0; attempt < 3; attempt++) {
-    const { data: prog } = await db.from("viewing_progress").select("*").eq("user_id", userId).eq("video_id", session.video_id).single();
+    const { data: prog } = attempt === 0 ? firstProg : await loadProgress();
     if (!prog) throw new HttpError(500, "Progresso não encontrado.");
     const position = Math.max(0, Math.min(input.position, duration || input.position));
     const nearEnd = duration > 0 && (position >= duration - 20 || Boolean(input.ended));
@@ -146,8 +151,9 @@ export async function heartbeat(
       if (row) activity = { id: row.id, status: row.status, resumePosition: Number(row.resume_position) };
     }
 
-    await recordStudy(userId, timezone, completeNow ? XP.videoCompleted : 0, { watch: credit.credited });
-    if (completeNow) await checkAchievements(userId, timezone);
+    const tz = await timezone;
+    await recordStudy(userId, tz, completeNow ? XP.videoCompleted : 0, { watch: credit.credited });
+    if (completeNow) await checkAchievements(userId, tz);
 
     return {
       accepted: true,

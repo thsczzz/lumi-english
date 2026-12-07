@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Subtitles, BookMarked, Target, Flame, ShieldCheck, Volume2, Pause } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { ButtonLink } from "@/components/ui/button";
 import { Mascot } from "@/components/mascot/mascot";
 import { brand } from "@/config/brand";
@@ -10,7 +11,7 @@ import { getUser } from "@/server/auth";
 function PlayerScene() {
   return (
     <div className="relative mx-auto w-full max-w-[560px] pb-10 pr-6">
-      <div className="relative aspect-video overflow-hidden rounded-2xl bg-[#0d1024] shadow-[8px_8px_0_var(--color-ink)]">
+      <div className="relative aspect-video overflow-hidden rounded-2xl bg-[#0d1024] shadow-[8px_8px_0_var(--color-stamp)]">
         <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_70%_20%,#2b3f9e_0%,#141a3d_55%,#0d1024_100%)]" />
         <div className="absolute left-4 top-4 flex items-center gap-2 text-[11px] font-semibold text-white/70">
           <span className="grid h-6 w-6 place-items-center rounded-full bg-white/15"><Pause className="h-3 w-3 fill-white text-white" /></span>
@@ -19,12 +20,12 @@ function PlayerScene() {
         <div className="absolute inset-x-0 bottom-9 flex justify-center px-4">
           <p className="rounded-md bg-black/80 px-3 py-1.5 text-center text-[15px] font-semibold text-white sm:text-lg" lang="en">
             Of course you&apos;re ready, you&apos;re a{" "}
-            <span className="rounded bg-marker px-1 text-ink">rockstar</span>.
+            <span className="rounded bg-marker px-1 text-night">rockstar</span>.
           </p>
         </div>
         <div className="absolute inset-x-4 bottom-4 h-1 rounded-full bg-white/20"><div className="h-full w-[27%] rounded-full bg-primary" /></div>
       </div>
-      <div className="absolute -bottom-2 right-0 w-56 rotate-[2deg] rounded-xl border-2 border-ink bg-surface p-3.5 shadow-[4px_4px_0_var(--color-ink)] sm:w-64">
+      <div className="absolute -bottom-2 right-0 w-56 rotate-[2deg] rounded-xl border-2 border-ink bg-surface p-3.5 shadow-[4px_4px_0_var(--color-stamp)] sm:w-64">
         <div className="flex items-start justify-between">
           <div>
             <p className="font-display text-xl leading-tight">rockstar</p>
@@ -53,6 +54,7 @@ export default async function Landing() {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
         <Logo />
         <nav className="flex items-center gap-2">
+          <ThemeToggle />
           {user ? (
             <ButtonLink href="/dashboard" size="sm">Ir para o app</ButtonLink>
           ) : (
@@ -81,14 +83,14 @@ export default async function Landing() {
           <PlayerScene />
         </section>
 
-        <section id="como-funciona" className="bg-ink text-white">
+        <section id="como-funciona" className="bg-night text-white">
           <div className="mx-auto max-w-6xl px-5 py-20">
             <h2 className="font-display text-3xl md:text-4xl">Dez minutos de filme, uma pausa para praticar</h2>
             <p className="mt-3 max-w-2xl text-white/70">O Lumi conta só o tempo que você realmente assistiu. Avançar o vídeo não conta.</p>
             <div className="mt-12">
               <div className="relative h-2 rounded-full bg-white/15">
                 <div className="absolute inset-y-0 left-0 w-[48%] rounded-full bg-primary" />
-                <span className="absolute left-[48%] top-1/2 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-4 border-ink bg-marker text-ink"><Pause className="h-4 w-4 fill-ink" /></span>
+                <span className="absolute left-[48%] top-1/2 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-4 border-night bg-marker text-night"><Pause className="h-4 w-4 fill-night" /></span>
               </div>
               <div className="mt-3 flex justify-between text-xs text-white/50"><span>0:00</span><span className="pl-6">10:00</span><span>20:00</span></div>
             </div>
@@ -116,7 +118,7 @@ export default async function Landing() {
               <div className="mt-8 grid gap-x-8 gap-y-7 sm:grid-cols-2">
                 {features.map(({ icon: Icon, title, text }) => (
                   <div key={title}>
-                    <span className="grid h-10 w-10 place-items-center rounded-lg border-2 border-ink bg-surface shadow-[2px_2px_0_var(--color-ink)]"><Icon className="h-5 w-5 text-primary" /></span>
+                    <span className="grid h-10 w-10 place-items-center rounded-lg border-2 border-ink bg-surface shadow-[2px_2px_0_var(--color-stamp)]"><Icon className="h-5 w-5 text-primary" /></span>
                     <h3 className="mt-3 font-semibold">{title}</h3>
                     <p className="mt-1 text-sm text-muted">{text}</p>
                   </div>

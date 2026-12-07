@@ -15,7 +15,7 @@ export function Modal({ open, onClose, title, children, className, dismissable =
   }, [open, onClose, dismissable]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget && dismissable) onClose(); }}>
+    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget && dismissable) onClose(); }}>
       <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className={cn("max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-line-strong bg-surface p-6 outline-none animate-fade-up sm:max-w-lg sm:rounded-3xl", className)}>
         {(title || dismissable) && (
           <div className="mb-4 flex items-center justify-between gap-4">

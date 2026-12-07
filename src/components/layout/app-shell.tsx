@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, Clapperboard, BookMarked, Repeat2, Trophy, BarChart3, Crown, Shield, Flame, Sparkles, LogOut, User } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { cn } from "@/lib/cn";
 import type { Cefr } from "@/lib/cefr";
 import { signOut } from "@/app/(auth)/actions";
@@ -25,8 +26,8 @@ export function AppShell({ user, children }: { user: ShellUser; children: React.
   return (
     <div className="min-h-dvh md:pl-64">
       {/* Sidebar (desktop) */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-ink px-4 py-5 text-white md:flex">
-        <div className="px-2"><Logo href="/dashboard" onDark /></div>
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-night px-4 py-5 text-white md:flex">
+        <div className="flex items-center justify-between px-2"><Logo href="/dashboard" onDark /><ThemeToggle onDark /></div>
         <nav className="mt-8 flex flex-1 flex-col gap-1" aria-label="Navegação principal">
           {NAV.map(({ href, label, icon: Icon }) => (
             <Link key={href} href={href} aria-current={active(href) ? "page" : undefined}
@@ -57,7 +58,7 @@ export function AppShell({ user, children }: { user: ShellUser; children: React.
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">{user.name || "Meu perfil"}</span>
-              <span className="mt-0.5 flex items-center gap-1.5 text-xs text-white/60">{user.level && <span className="caption-tag !bg-marker !text-ink">{user.level}</span>} {user.xp} XP</span>
+              <span className="mt-0.5 flex items-center gap-1.5 text-xs text-white/60">{user.level && <span className="caption-tag !bg-marker !text-night">{user.level}</span>} {user.xp} XP</span>
             </span>
           </Link>
           <form action={signOut} className="mt-2">
@@ -70,6 +71,7 @@ export function AppShell({ user, children }: { user: ShellUser; children: React.
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-bg/95 px-4 py-3 md:hidden">
         <Logo href="/dashboard" />
         <div className="flex items-center gap-3 text-sm">
+          <ThemeToggle className="-mr-1" />
           <span className="flex items-center gap-1 font-semibold" title="Sequência de dias"><Flame className={cn("h-4 w-4", user.streak > 0 ? "text-ukred" : "text-subtle")} />{user.streak}</span>
           <span className="flex items-center gap-1 font-semibold" title="XP"><Sparkles className="h-4 w-4 text-primary" />{user.xp}</span>
         </div>
@@ -84,7 +86,7 @@ export function AppShell({ user, children }: { user: ShellUser; children: React.
           const Icon = item.icon;
           return (
             <Link key={href} href={href} aria-current={active(href) ? "page" : undefined} className={cn("relative flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium", active(href) ? "text-ink" : "text-subtle")}>
-              <span className={cn("grid h-7 w-12 place-items-center rounded-full transition", active(href) && "bg-marker")}><Icon className="h-5 w-5" /></span>
+              <span className={cn("grid h-7 w-12 place-items-center rounded-full transition", active(href) && "bg-marker text-night")}><Icon className="h-5 w-5" /></span>
               {item.label === "Minhas palavras" ? "Palavras" : item.label}
               {href === "/revisao" && user.dueReviews > 0 && <span className="absolute right-[28%] top-1.5 h-2 w-2 rounded-full bg-ukred" />}
             </Link>

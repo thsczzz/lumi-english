@@ -1,5 +1,5 @@
 import * as Icons from "lucide-react";
-import { requirePageUser } from "@/server/auth";
+import { requirePageUser, requireUserId } from "@/server/auth";
 import { createAdminClient } from "@/server/supabase/server";
 import { Mascot } from "@/components/mascot/mascot";
 import { ProgressBar } from "@/components/ui/progress";
@@ -15,19 +15,20 @@ function iconFor(name: string) {
 }
 
 export default async function AchievementsPage() {
-  const { profile } = await requirePageUser();
+  const uid = await requireUserId();
   const db = createAdminClient();
-  const [{ data: all }, { data: mine }, { data: metrics }] = await Promise.all([
+  const [{ profile }, { data: all }, { data: mine }, { data: metrics }] = await Promise.all([
+    requirePageUser(),
     db.from("achievements").select("*").order("sort_order"),
-    db.from("user_achievements").select("achievement_id,unlocked_at").eq("user_id", profile.id),
-    db.rpc("achievement_metrics", { p_user: profile.id }),
+    db.from("user_achievements").select("achievement_id,unlocked_at").eq("user_id", uid),
+    db.rpc("achievement_metrics", { p_user: uid }),
   ]);
   const unlocked = new Map((mine ?? []).map((m) => [m.achievement_id, m.unlocked_at]));
   const m = (metrics ?? {}) as Record<string, number>;
   const lvl = progressLevel(profile.xp);
   return (
     <div className="space-y-8 animate-fade-up">
-      <section className="flex flex-col items-center gap-6 rounded-3xl border-2 border-ink bg-surface p-6 shadow-[6px_6px_0_var(--color-ink)] md:flex-row md:p-8">
+      <section className="flex flex-col items-center gap-6 rounded-3xl border-2 border-ink bg-surface p-6 shadow-[6px_6px_0_var(--color-stamp)] md:flex-row md:p-8">
         <Mascot variant="laugh" size={130} float />
         <div className="flex-1 text-center md:text-left">
           <h1 className="font-display text-3xl font-bold tracking-tight">Conquistas</h1>
@@ -45,7 +46,7 @@ export default async function AchievementsPage() {
           const at = unlocked.get(a.id);
           const value = Math.min(m[a.metric] ?? 0, a.threshold);
           return (
-            <li key={a.id} className={cn("relative overflow-hidden rounded-2xl border p-5", at ? "border-ink bg-[#fff6d6] shadow-[3px_3px_0_var(--color-ink)]" : "border-line bg-surface")}>
+            <li key={a.id} className={cn("relative overflow-hidden rounded-2xl border p-5", at ? "border-ink bg-[var(--color-sun-soft)] shadow-[3px_3px_0_var(--color-stamp)]" : "border-line bg-surface")}>
               <div className="flex items-start gap-4">
                 <span className={cn("grid h-12 w-12 shrink-0 place-items-center rounded-xl", at ? "bg-warning/20 text-warning" : "bg-ink/5 text-subtle")}><Icon className="h-6 w-6" /></span>
                 <div className="min-w-0 flex-1">

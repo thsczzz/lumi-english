@@ -11,7 +11,7 @@ export function Logo({ href = "/", compact, onDark }: { href?: string; compact?:
       {!compact && (
         <span className="flex items-center gap-1.5">
           <span className={cn("font-display text-[1.6rem] leading-none", onDark ? "text-white" : "text-ink")}>{brand.name}</span>
-          <span className={cn("rounded px-1 py-px text-[10px] font-bold leading-tight", onDark ? "bg-marker text-ink" : "bg-ink text-white")}>EN</span>
+          <span className={cn("rounded px-1 py-px text-[10px] font-bold leading-tight", onDark ? "bg-marker text-night" : "bg-ink text-bg")}>EN</span>
         </span>
       )}
     </Link>

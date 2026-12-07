@@ -21,8 +21,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {items.map((t) => {
           const Icon = t.kind === "success" ? CheckCircle2 : t.kind === "error" ? AlertTriangle : t.kind === "achievement" ? Trophy : Info;
           return (
-            <div key={t.id} className={cn("pointer-events-auto flex w-full max-w-sm animate-pop items-start gap-3 rounded-2xl border p-4 shadow-2xl backdrop-blur-md",
-              t.kind === "error" ? "border-ukred bg-[#fff1f2]" : t.kind === "achievement" ? "border-ink bg-[#fff6d6]" : "border-ink bg-surface")}>
+            <div key={t.id} className={cn("pointer-events-auto flex w-full max-w-sm animate-pop items-start gap-3 rounded-2xl border p-4 shadow-2xl",
+              t.kind === "error" ? "border-ukred bg-[var(--color-red-soft)]" : t.kind === "achievement" ? "border-ink bg-[var(--color-sun-soft)]" : "border-ink bg-surface")}>
               <Icon className={cn("mt-0.5 h-5 w-5 shrink-0", t.kind === "error" ? "text-ukred" : t.kind === "success" ? "text-success" : t.kind === "achievement" ? "text-warning" : "text-lilac")} />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold">{t.title}</p>

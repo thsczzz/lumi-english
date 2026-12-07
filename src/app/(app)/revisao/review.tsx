@@ -133,7 +133,7 @@ export function Review({ due, totalWords, nextDue }: { due: Card[]; totalWords: 
   return (
     <div className="mx-auto max-w-xl animate-fade-up">
       <div className="mb-4 flex items-center gap-3"><ProgressBar value={(i / due.length) * 100} /><span className="shrink-0 text-sm text-muted">{i + 1}/{due.length}</span></div>
-      <div className="relative min-h-72 ruled rounded-3xl border-2 border-ink bg-surface p-8 shadow-[6px_6px_0_var(--color-ink)] text-center">
+      <div className="relative min-h-72 ruled rounded-3xl border-2 border-ink bg-surface p-8 shadow-[6px_6px_0_var(--color-stamp)] text-center">
         <p className="text-xs font-semibold uppercase tracking-wider text-subtle">Você lembra?</p>
         <h2 className="mt-4 font-display text-5xl font-bold" lang="en">{c.term}</h2>
         <button onClick={() => speak(c.term)} className="mt-2 inline-flex items-center gap-1 text-sm text-muted hover:text-lilac"><Volume2 className="h-4 w-4" /> ouvir {c.pronunciation && <span className="font-mono text-xs">/{c.pronunciation.replace(/^\/|\/$/g, "")}/</span>}</button>

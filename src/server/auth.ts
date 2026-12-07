@@ -1,6 +1,9 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { IDENTITY_HEADER, readIdentity, verifyAccessToken } from "@/lib/auth-token";
+import { env } from "./env";
 import { createClient, createAdminClient } from "./supabase/server";
 import type { Cefr } from "@/lib/cefr";
 
@@ -25,13 +28,23 @@ export type Profile = {
 export type AuthUser = { id: string; email: string | null };
 
 /**
- * Usuário autenticado ou null. Usa getClaims(): com as chaves de assinatura
- * assimétricas do Supabase (padrão em projetos novos) o token é verificado
- * aqui mesmo, sem ida ao servidor de autenticação. Em projetos com a chave
- * antiga (HS256) a biblioteca consulta o servidor, como antes.
+ * Usuário autenticado ou null.
+ * 1. Normalmente o proxy já verificou o login nesta requisição e mandou a
+ *    identidade num cabeçalho assinado: custo zero.
+ * 2. Sem o cabeçalho, verifica aqui (localmente quando possível, senão no
+ *    servidor de autenticação do Supabase).
  */
 export const getUser = cache(async (): Promise<AuthUser | null> => {
+  const h = await headers();
+  const fromProxy = await readIdentity(h.get(IDENTITY_HEADER), env.supabaseServiceKey);
+  if (fromProxy) return { id: fromProxy.sub, email: fromProxy.email };
+
   const supabase = await createClient();
+  const { data: s } = await supabase.auth.getSession();
+  const token = s.session?.access_token;
+  if (!token) return null;
+  const local = await verifyAccessToken(token, process.env.SUPABASE_JWT_SECRET);
+  if (local !== undefined) return local ? { id: local.sub, email: local.email } : null;
   const { data, error } = await supabase.auth.getClaims();
   const sub = data?.claims?.sub;
   if (error || !sub) return null;
@@ -59,4 +72,11 @@ export async function requirePageAdmin() {
   const { user, profile } = await requirePageUser({ allowOnboarding: true });
   if (!profile.is_admin) redirect("/dashboard");
   return { user, profile };
+}
+
+/** Só o id do usuário logado (custo zero quando o proxy já verificou). Para começar consultas sem esperar o perfil. */
+export async function requireUserId(): Promise<string> {
+  const user = await getUser();
+  if (!user) redirect("/entrar");
+  return user.id;
 }

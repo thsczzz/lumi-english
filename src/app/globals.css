@@ -24,6 +24,11 @@
   --color-primary-soft: #e4eafc;
   --color-lilac: #2c4bc8;
   --color-marker: #ffe066;
+  /* Fixas nos dois temas: o azul-noite da barra lateral e a cor das sombras "carimbo" */
+  --color-night: #151a36;
+  --color-stamp: #151a36;
+  --color-sun-soft: #fff6d6;
+  --color-red-soft: #fff1f2;
 
   --color-ukred: #d22b3c;
   --color-ukblue: #1f339a;
@@ -37,7 +42,6 @@
   /* Sombra "carimbo": dá aos botões e cartões o mesmo ar de brinquedo do mascote */
   --shadow-glow: 0 3px 0 var(--color-primary-strong);
   --shadow-card: 0 2px 0 rgb(21 26 54 / 0.06);
-  --shadow-pop: 4px 4px 0 var(--color-ink);
 
   --animate-float: float 5s ease-in-out infinite;
   --animate-fade-up: fade-up 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -66,6 +70,38 @@
   color-scheme: light;
 }
 
+/*
+ * Tema escuro: a mesma identidade à noite. Papel vira azul-noite, a tinta vira
+ * creme, o cobalto fica um pouco mais claro e o marca-texto continua amarelo.
+ * Ativado por data-theme="dark" no <html> (botão de tema, salvo no navegador).
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #0f1228;
+  --color-surface: #171b36;
+  --color-surface-2: #1f2445;
+  --color-surface-3: #2a3057;
+  --color-line: #2a3056;
+  --color-line-strong: #3c4374;
+  --color-ink: #f1ede3;
+  --color-muted: #b0b4cb;
+  --color-subtle: #8085a6;
+  --color-primary: #5675f2;
+  --color-primary-hover: #6a86f7;
+  --color-primary-strong: #2a43b8;
+  --color-primary-soft: #232d63;
+  --color-lilac: #a4b6ff;
+  --color-ukblue: #a4b6ff;
+  --color-success: #3ccf91;
+  --color-warning: #f0b440;
+  --color-ukred: #ff5a6b;
+  --color-night: #0a0c1e;
+  --color-stamp: #04050d;
+  --color-sun-soft: #33290d;
+  --color-red-soft: #3a1820;
+  --shadow-card: 0 2px 0 rgb(0 0 0 / 0.35);
+}
+
 html {
   background: var(--color-bg);
 }
@@ -85,7 +121,7 @@ body {
 
 ::selection {
   background: var(--color-marker);
-  color: var(--color-ink);
+  color: var(--color-night);
 }
 
 :focus-visible {
@@ -100,6 +136,7 @@ body {
 
 /* Marca-texto: destaca uma palavra como no glossário da legenda */
 .marker {
+  color: var(--color-night);
   background: linear-gradient(transparent 58%, var(--color-marker) 58%, var(--color-marker) 92%, transparent 92%);
   padding: 0 0.08em;
   -webkit-box-decoration-break: clone;
@@ -110,7 +147,7 @@ body {
 .caption-tag {
   display: inline-block;
   border-radius: 0.3rem;
-  background: var(--color-ink);
+  background: var(--color-night);
   color: #fff;
   padding: 0.15rem 0.5rem;
   font-size: 0.72rem;
@@ -148,5 +185,11 @@ body {
 }
 .cue-word:hover, .cue-word[data-active="true"] {
   background: var(--color-marker);
-  color: var(--color-ink);
+  color: var(--color-night);
+}
+
+/* No escuro o marca-texto cobre a palavra inteira (senão a parte de cima some no fundo). */
+:root[data-theme="dark"] .marker {
+  background: linear-gradient(transparent 6%, var(--color-marker) 6%, var(--color-marker) 94%, transparent 94%);
+  border-radius: 0.2em;
 }

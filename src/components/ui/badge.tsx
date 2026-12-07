@@ -21,7 +21,7 @@ const levelTone: Record<Cefr, string> = {
   B1: "bg-[#8ea6f0] text-[#0f1a52]",
   B2: "bg-primary text-white",
   C1: "bg-primary-strong text-white",
-  C2: "bg-ink text-marker",
+  C2: "bg-night text-marker",
 };
 
 export function LevelBadge({ level, withName, className }: { level: Cefr; withName?: boolean; className?: string }) {

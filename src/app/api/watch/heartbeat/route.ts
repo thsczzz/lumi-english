@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { handler, ok, parseBody } from "@/server/http";
+import { handler, ok, parseBody, requireApiUser } from "@/server/http";
 import { requireApiProfile } from "@/server/profile";
 import { heartbeat } from "@/server/learning/watch";
 
@@ -12,7 +12,10 @@ const Body = z.object({
 });
 
 export const POST = handler("watch.heartbeat", async (req) => {
-  const profile = await requireApiProfile();
+  // O id vem do login já verificado; o perfil (fuso horário) é lido em paralelo.
+  const user = await requireApiUser();
   const body = await parseBody(req, Body);
-  return ok(await heartbeat(profile.id, profile.timezone, body));
+  const tz = requireApiProfile().then((p) => p.timezone);
+  tz.catch(() => {});
+  return ok(await heartbeat(user.id, tz, body));
 }, { limit: { max: 40, windowSeconds: 60 } });

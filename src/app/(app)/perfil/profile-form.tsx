@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogOut, KeyRound } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/card";
+import { ThemePicker } from "@/components/ui/theme-toggle";
 import { Field, Input, Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
@@ -77,6 +78,11 @@ export function ProfileForm({ email, initial }: { email: string; initial: { full
           </Field>
           <Button variant="secondary" onClick={saveLevel} loading={savingLevel} disabled={form.level === initial.level}>Alterar nível</Button>
         </div>
+      </Card>
+
+      <Card>
+        <CardHeader title="Aparência" subtitle="Fica salvo neste navegador." />
+        <div className="p-5"><ThemePicker /></div>
       </Card>
 
       <Card>

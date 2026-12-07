@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requirePageUser } from "@/server/auth";
+import { requirePageUser, requireUserId } from "@/server/auth";
 import { createAdminClient } from "@/server/supabase/server";
 import { getSkillStats } from "@/server/learning/activities";
 import { getDashboard } from "@/server/data/dashboard";
@@ -18,15 +18,17 @@ import type { Cefr } from "@/lib/cefr";
 export const metadata = { title: "Progresso" };
 
 export default async function ProgressPage() {
-  const { profile } = await requirePageUser();
+  const uid = await requireUserId();
+  const profileP = requirePageUser().then((r) => r.profile);
   const db = createAdminClient();
-  const [stats, d, plan, { data: activities }, { data: history }, { data: levels }] = await Promise.all([
-    getSkillStats(profile.id),
-    getDashboard(profile),
-    getUserPlan(profile.id),
-    db.from("learning_activities").select("id,checkpoint_index,segment_start,segment_end,status,correct_count,question_count,completed_at,created_at,videos(title,slug)").eq("user_id", profile.id).order("created_at", { ascending: false }).limit(20),
-    db.from("viewing_progress").select("position_seconds,completed,last_watched_at,total_credited_seconds,videos(title,slug,duration_seconds)").eq("user_id", profile.id).order("last_watched_at", { ascending: false }).limit(20),
-    db.from("user_levels").select("level,source,created_at").eq("user_id", profile.id).order("created_at", { ascending: false }).limit(10),
+  const [profile, stats, d, plan, { data: activities }, { data: history }, { data: levels }] = await Promise.all([
+    profileP,
+    getSkillStats(uid),
+    getDashboard(uid, profileP),
+    getUserPlan(uid),
+    db.from("learning_activities").select("id,checkpoint_index,segment_start,segment_end,status,correct_count,question_count,completed_at,created_at,videos(title,slug)").eq("user_id", uid).order("created_at", { ascending: false }).limit(20),
+    db.from("viewing_progress").select("position_seconds,completed,last_watched_at,total_credited_seconds,videos(title,slug,duration_seconds)").eq("user_id", uid).order("last_watched_at", { ascending: false }).limit(20),
+    db.from("user_levels").select("level,source,created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(10),
   ]);
   const { strengths, weaknesses } = strengthsAndWeaknesses(stats);
   const full = Boolean(plan.features.full_stats);

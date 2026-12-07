@@ -268,7 +268,7 @@ export function ActivityPanel({ activityId, onContinue }: { activityId: string; 
 
 function Shell({ children, wide }: { children: React.ReactNode; wide?: boolean }) {
   return (
-    <div className={cn("max-h-full w-full overflow-y-auto rounded-3xl border border-line-strong bg-surface/97 p-6 shadow-2xl backdrop-blur-xl animate-pop md:p-7", wide ? "max-w-2xl" : "max-w-lg")}>
+    <div className={cn("max-h-full w-full overflow-y-auto rounded-3xl border border-line-strong bg-surface/97 p-6 shadow-2xl animate-pop md:p-7", wide ? "max-w-2xl" : "max-w-lg")}>
       {children}
     </div>
   );

@@ -1,4 +1,4 @@
-import { requirePageUser } from "@/server/auth";
+import { requirePageUser, requireUserId } from "@/server/auth";
 import { getCatalog, getRecommendations } from "@/server/data/catalog";
 import { CatalogBrowser } from "@/components/learning/catalog-browser";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -7,8 +7,8 @@ import { Info } from "lucide-react";
 export const metadata = { title: "Catálogo" };
 
 export default async function CatalogPage() {
-  const { profile } = await requirePageUser();
-  const catalog = await getCatalog(profile.id);
+  const uid = await requireUserId();
+  const [{ profile }, catalog] = await Promise.all([requirePageUser(), getCatalog(uid)]);
   const { videos, categories } = catalog;
   const level = profile.cefr_level ?? "A1";
   const recommended = getRecommendations(level, catalog);

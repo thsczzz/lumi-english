@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Flame, Clock, BookOpenCheck, Target, Sparkles, Play, Repeat2, ChevronRight, Trophy } from "lucide-react";
-import { requirePageUser } from "@/server/auth";
+import { requirePageUser, requireUserId } from "@/server/auth";
 import { getDashboard } from "@/server/data/dashboard";
 import { getCatalog, getRecommendations } from "@/server/data/catalog";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -24,8 +24,9 @@ function greeting(tz: string) {
 }
 
 export default async function DashboardPage() {
-  const { profile } = await requirePageUser();
-  const [d, catalog] = await Promise.all([getDashboard(profile), getCatalog(profile.id)]);
+  const uid = await requireUserId();
+  const profileP = requirePageUser().then((r) => r.profile);
+  const [profile, d, catalog] = await Promise.all([profileP, getDashboard(uid, profileP), getCatalog(uid)]);
   const level = profile.cefr_level ?? "A1";
   const recs = getRecommendations(level, catalog);
   const goalPct = Math.round((d.todayMinutes / d.dailyGoal) * 100);
@@ -41,7 +42,7 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-8 animate-fade-up">
       {/* Saudação */}
-      <section className="ruled relative overflow-hidden rounded-3xl border-2 border-ink bg-surface p-6 shadow-[6px_6px_0_var(--color-ink)] md:p-8">
+      <section className="ruled relative overflow-hidden rounded-3xl border-2 border-ink bg-surface p-6 shadow-[6px_6px_0_var(--color-stamp)] md:p-8">
         <div className="relative flex flex-col gap-6 md:flex-row md:items-center">
           <div className="flex-1">
             <p className="text-sm text-muted">{greeting(profile.timezone)}{first ? "," : ""}</p>
@@ -78,7 +79,7 @@ export default async function DashboardPage() {
 
       {/* Continuar */}
       {d.lastWatched && !d.lastWatched.completed ? (
-        <Link href={`/assistir/${d.lastWatched.slug}`} className="group flex items-center gap-4 overflow-hidden rounded-2xl border border-line bg-surface p-3 shadow-[var(--shadow-card)] transition hover:-translate-y-0.5 hover:border-ink hover:shadow-[4px_4px_0_var(--color-ink)]">
+        <Link href={`/assistir/${d.lastWatched.slug}`} className="group flex items-center gap-4 overflow-hidden rounded-2xl border border-line bg-surface p-3 shadow-[var(--shadow-card)] transition hover:-translate-y-0.5 hover:border-ink hover:shadow-[4px_4px_0_var(--color-stamp)]">
           {d.lastWatched.cover_url && <CoverImage src={d.lastWatched.cover_url} className="h-20 w-36 shrink-0 rounded-xl object-cover" />}
           <div className="min-w-0 flex-1">
             <span className="caption-tag">Continuar assistindo</span>

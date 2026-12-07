@@ -10,7 +10,7 @@ export function Mascot({ variant = "happy", size = 120, className, float, priori
       width={size}
       height={size}
       priority={priority}
-      className={cn("select-none object-contain drop-shadow-[0_14px_14px_rgba(21,26,54,0.16)]", float && "animate-float", className)}
+      className={cn("select-none object-contain drop-shadow-[0_14px_14px_rgba(21,26,54,0.16)]", float && "animate-float will-change-transform", className)}
       style={{ width: size, height: "auto" }}
       draggable={false}
     />

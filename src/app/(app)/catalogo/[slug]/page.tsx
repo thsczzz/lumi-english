@@ -54,7 +54,7 @@ export default async function VideoDetails({ params }: PageProps<"/catalogo/[slu
             </div>
             {v.progress && v.progress.pct > 0 && <div className="mt-4 max-w-sm"><ProgressBar value={v.progress.pct} /><p className="mt-1 text-xs text-subtle">{v.progress.pct}% assistido</p></div>}
           </div>
-          <aside className="self-end rounded-2xl border border-line bg-surface/80 p-5 text-sm backdrop-blur">
+          <aside className="self-end rounded-2xl border border-line bg-surface/80 p-5 text-sm">
             <h2 className="flex items-center gap-2 font-semibold"><Scale className="h-4 w-4 text-lilac" /> Origem e licença</h2>
             <dl className="mt-3 space-y-2 text-muted">
               <div><dt className="text-xs uppercase tracking-wide text-subtle">Licença</dt><dd>{v.license_url ? <a href={v.license_url} target="_blank" rel="noreferrer" className="text-lilac hover:underline">{v.license}</a> : v.license}</dd></div>

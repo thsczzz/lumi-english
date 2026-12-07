@@ -146,7 +146,8 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
       if (!v || !s) return;
       tracker.current.sample({ currentTime: v.currentTime, paused: v.paused || v.ended, seeking: v.seeking, playbackRate: v.playbackRate, now: performance.now() });
       const local = serverCredit.current + tracker.current.unsentSeconds;
-      setCredit(local);
+      // Só re-renderiza quando muda o segundo exibido (antes eram 4 renders por segundo).
+      setCredit((prev) => (Math.floor(prev) === Math.floor(local) ? prev : local));
       // Atingiu o intervalo: pausa na hora e confirma com o servidor
       if (local >= s.intervalSeconds && !checkpointLock.current && !v.paused) {
         checkpointLock.current = true;
@@ -284,7 +285,7 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
           poster={video.cover_url ?? undefined}
           onClick={togglePlay}
           onLoadedMetadata={(e) => { setDuration(e.currentTarget.duration || video.duration_seconds); applyStart(); }}
-          onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+          onTimeUpdate={(e) => { const t = e.currentTarget.currentTime; setTime((prev) => (Math.abs(prev - t) < 0.2 ? prev : t)); }}
           onPlay={() => { setPlaying(true); poke(); }}
           onPause={() => { setPlaying(false); void sendHeartbeat(); }}
           onWaiting={() => setBuffering(true)}
@@ -356,7 +357,7 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
 
         {/* Exercícios */}
         {activityId && (
-          <div className="fixed inset-0 z-[60] flex overflow-y-auto bg-black/85 p-3 backdrop-blur-sm md:absolute md:z-20 md:bg-black/75 md:p-4">
+          <div className="fixed inset-0 z-[60] flex overflow-y-auto bg-black/85 p-3 md:absolute md:z-20 md:bg-black/80 md:p-4">
             <div className="m-auto w-full max-w-2xl"><ActivityPanel activityId={activityId} onContinue={continueAfterActivity} /></div>
           </div>
         )}
@@ -429,7 +430,7 @@ function Menu({ children, onClose }: { children: React.ReactNode; onClose: () =>
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [onClose]);
-  return <div role="menu" className="absolute bottom-12 right-0 z-30 min-w-48 overflow-hidden rounded-xl border border-white/15 bg-[#15121f]/97 py-1 text-sm shadow-2xl backdrop-blur">{children}</div>;
+  return <div role="menu" className="absolute bottom-12 right-0 z-30 min-w-48 overflow-hidden rounded-xl border border-white/15 bg-[#15121f]/97 py-1 text-sm shadow-2xl">{children}</div>;
 }
 function MenuItem({ children, active, disabled, onClick }: { children: React.ReactNode; active?: boolean; disabled?: boolean; onClick: () => void }) {
   return (

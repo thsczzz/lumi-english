@@ -1,15 +1,16 @@
-import { requirePageUser } from "@/server/auth";
+import { requireUserId } from "@/server/auth";
 import { createAdminClient } from "@/server/supabase/server";
 import { WordList } from "./word-list";
 
 export const metadata = { title: "Minhas palavras" };
 
 export default async function WordsPage() {
-  const { profile } = await requirePageUser();
+  // O layout já confere perfil e onboarding; aqui basta o id para buscar as palavras.
+  const uid = await requireUserId();
   const { data } = await createAdminClient()
     .from("saved_vocabulary")
     .select("id,term,translation,context_meaning,pronunciation,example_en,example_pt,source_quote,due_at,learned,repetitions,created_at,videos:source_video_id(title,slug)")
-    .eq("user_id", profile.id)
+    .eq("user_id", uid)
     .order("created_at", { ascending: false });
   return (
     <div className="space-y-6 animate-fade-up">

@@ -13,7 +13,7 @@ export function VideoCard({ video, size = "md" }: { video: CatalogVideo; size?: 
   return (
     <Link
       href={`/catalogo/${video.slug}`}
-      className={cn("group relative block shrink-0 overflow-hidden rounded-2xl border border-line bg-surface-2 transition duration-300 shadow-[var(--shadow-card)] hover:-translate-y-1 hover:border-ink hover:shadow-[4px_4px_0_var(--color-ink)]",
+      className={cn("group relative block shrink-0 overflow-hidden rounded-2xl border border-line bg-surface-2 transition duration-300 shadow-[var(--shadow-card)] hover:-translate-y-1 hover:border-ink hover:shadow-[4px_4px_0_var(--color-stamp)]",
         size === "lg" ? "w-[300px] sm:w-[340px]" : "w-[240px] sm:w-[270px]")}
     >
       <div className="relative aspect-video overflow-hidden bg-surface-3">

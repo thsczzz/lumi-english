@@ -48,7 +48,7 @@ export function GlossaryPanel({ entry, line, videoId, onClose }: { entry: Glossa
   }
 
   return (
-    <div role="dialog" aria-label={`Glossário: ${entry.term}`} className="w-full max-w-md animate-pop rounded-2xl border border-line-strong bg-surface/97 p-5 text-left shadow-2xl backdrop-blur-xl">
+    <div role="dialog" aria-label={`Glossário: ${entry.term}`} className="w-full max-w-md animate-pop rounded-2xl border border-line-strong bg-surface/97 p-5 text-left shadow-2xl">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-lilac">Glossário</p>

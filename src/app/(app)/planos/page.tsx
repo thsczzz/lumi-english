@@ -1,5 +1,5 @@
 import { Check, X, Crown } from "lucide-react";
-import { requirePageUser } from "@/server/auth";
+import { requirePageUser, requireUserId } from "@/server/auth";
 import { createAdminClient } from "@/server/supabase/server";
 import { getUserPlan, getUsageToday, METRIC_LABELS, type Metric } from "@/server/plans";
 import { Card } from "@/components/ui/card";
@@ -17,13 +17,15 @@ const FEATURE_LABELS: Record<string, string> = {
 };
 
 export default async function PlansPage() {
-  const { profile } = await requirePageUser();
+  const uid = await requireUserId();
+  const profileP = requirePageUser().then((r) => r.profile);
   const db = createAdminClient();
-  const [{ data: plans }, { data: limits }, current, usage] = await Promise.all([
+  const [, { data: plans }, { data: limits }, current, usage] = await Promise.all([
+    profileP,
     db.from("plans").select("*").eq("is_active", true).order("sort_order"),
     db.from("usage_limits").select("*"),
-    getUserPlan(profile.id),
-    getUsageToday(profile.id, profile.timezone),
+    getUserPlan(uid),
+    profileP.then((p) => getUsageToday(uid, p.timezone)),
   ]);
   return (
     <div className="space-y-8 animate-fade-up">

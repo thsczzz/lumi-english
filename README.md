@@ -80,6 +80,8 @@ npm run catalog:import            # importa os 10 títulos licenciados, legendas
 npm run dev                       # abre em http://localhost:3000
 ```
 
+**Velocidade**: escolha para o projeto do Supabase a região mais perto de quem usa (South America, São Paulo) e, em **Project Settings → JWT Keys**, migre para as chaves novas (ECC). Assim o app confere o login sem ir ao Supabase e cada página faz só uma ida ao banco.
+
 **Para usar o app no dia a dia, rode a versão otimizada**: `npm run local` (gera o build e abre em <http://localhost:3000>). O `npm run dev` recompila cada página na primeira vez que você abre, então é bem mais lento; use-o só enquanto estiver mexendo no código.
 
 Os e-mails do ambiente local (confirmação, recuperação de senha) aparecem em <http://127.0.0.1:54324>.
@@ -115,6 +117,7 @@ Variáveis de ambiente (todas em `.env.example`):
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Conexão pública com o Supabase (protegida pelas regras RLS) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Acesso total ao banco, **apenas no servidor** |
 | `NEXT_PUBLIC_SITE_URL` | Endereço do site (links dos e-mails) |
+| `SUPABASE_JWT_SECRET` | Opcional. Só para projetos com a chave JWT antiga (HS256): permite conferir o login no próprio servidor, sem consultar o Supabase a cada página. Com as chaves novas (ECC), deixe vazio |
 
 Configurações de negócio ficam **no banco** e são editadas em **Administração → Planos e configurações**: intervalo entre pausas (padrão 600 s = 10 min), número máximo de perguntas por pausa (padrão 5), respostas necessárias para sugerir troca de nível, preços, recursos e limites diários de cada plano.
 
