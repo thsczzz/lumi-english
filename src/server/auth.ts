@@ -21,6 +21,8 @@ export type Profile = {
   current_streak: number;
   longest_streak: number;
   last_study_date: string | null;
+  /** Protetores de sequência (0 a 2). Antes da migração de hábito, pode vir ausente. */
+  streak_freezes?: number;
   level_suggestion: Cefr | null;
   created_at: string;
 };

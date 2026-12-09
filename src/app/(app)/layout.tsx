@@ -19,7 +19,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       user={{
         name: profile.full_name.split(" ")[0] ?? "",
         level: profile.cefr_level,
-        streak: effectiveStreak(profile.last_study_date, localDay(new Date(), profile.timezone), profile.current_streak),
+        streak: effectiveStreak(profile.last_study_date, localDay(new Date(), profile.timezone), profile.current_streak, profile.streak_freezes ?? 0),
         xp: profile.xp,
         isAdmin: profile.is_admin,
         plan: plan.name,

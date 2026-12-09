@@ -183,6 +183,12 @@ body {
   cursor: pointer;
   transition: background-color 0.15s;
 }
+/* Falso amigo: sublinhado vermelho para chamar atenção */
+.cue-word[data-false-friend="true"] {
+  text-decoration-color: rgb(255 120 120 / 0.95);
+  text-decoration-style: wavy;
+}
+
 .cue-word:hover, .cue-word[data-active="true"] {
   background: var(--color-marker);
   color: var(--color-night);
