@@ -313,7 +313,7 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
                       const entry = seg.term !== null ? video.glossary[seg.term] : null;
                       if (!entry) return <span key={i}>{seg.text}</span>;
                       return (
-                        <button key={i} type="button" className="cue-word" data-glossary data-active={lookup?.entry.id === entry.id || undefined}
+                        <button key={i} type="button" className="cue-word" data-glossary data-false-friend={entry.false_friend ? "true" : undefined} data-active={lookup?.entry.id === entry.id || undefined}
                           onClick={(e) => { e.stopPropagation(); openWord(entry, enCue.t.replace(/\n/g, " ")); }} aria-label={`Ver significado de ${entry.term}`}>
                           {seg.text}
                         </button>

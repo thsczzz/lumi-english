@@ -8,6 +8,8 @@ import { useToast } from "@/components/ui/toast";
 export type GlossaryEntry = {
   id: string; term: string; translation: string; context_meaning: string; part_of_speech: string;
   pronunciation: string; example_en: string; example_pt: string;
+  /** Se for um falso amigo: a palavra em português que engana. */
+  false_friend?: string;
 };
 
 export function speak(text: string) {
@@ -51,7 +53,7 @@ export function GlossaryPanel({ entry, line, videoId, onClose }: { entry: Glossa
     <div role="dialog" aria-label={`Glossário: ${entry.term}`} className="w-full max-w-md animate-pop rounded-2xl border border-line-strong bg-surface/97 p-5 text-left shadow-2xl">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-lilac">Glossário</p>
+          <p className={entry.false_friend ? "text-xs font-semibold uppercase tracking-wider text-ukred" : "text-xs font-semibold uppercase tracking-wider text-lilac"}>{entry.false_friend ? "Falso amigo" : "Glossário"}</p>
           <h3 className="font-display text-2xl font-bold">{entry.term}</h3>
           {(entry.part_of_speech || entry.pronunciation) && (
             <p className="text-sm text-muted">{entry.part_of_speech}{entry.pronunciation && <span className="ml-2 font-mono text-xs text-subtle">{entry.pronunciation}</span>}</p>
@@ -64,7 +66,12 @@ export function GlossaryPanel({ entry, line, videoId, onClose }: { entry: Glossa
       </div>
       <div className="mt-4 space-y-3 text-sm">
         <div><p className="text-xs text-subtle">Tradução</p><p className="text-lg font-semibold">{entry.translation}</p></div>
-        {entry.context_meaning && <div><p className="text-xs text-subtle">Nesta cena</p><p className="text-ink/90">{entry.context_meaning}</p></div>}
+        {entry.false_friend && (
+          <p className="rounded-xl border border-ukred/30 bg-ukred/10 p-3 text-ink">
+            <b>Não</b> significa &ldquo;{entry.false_friend}&rdquo;. Esse é um erro muito comum de quem fala português.
+          </p>
+        )}
+        {entry.context_meaning && <div><p className="text-xs text-subtle">{entry.false_friend ? "Como não errar" : "Nesta cena"}</p><p className="text-ink/90">{entry.context_meaning}</p></div>}
         {entry.example_en && (
           <div className="rounded-xl bg-surface-2 p-3">
             <p className="italic">&ldquo;{entry.example_en}&rdquo;</p>

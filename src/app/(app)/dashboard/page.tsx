@@ -17,6 +17,7 @@ import { CEFR_INFO } from "@/lib/cefr";
 import { formatStudyTime, relativeDays, formatDuration, KIND_LABELS } from "@/lib/format";
 import { formatClock } from "@/lib/vtt";
 import { CoverImage } from "@/components/ui/cover-image";
+import { HabitCard } from "@/components/habit/habit-card";
 
 export const metadata = { title: "Início" };
 
@@ -128,6 +129,9 @@ export default async function DashboardPage() {
       ) : (
         <EmptyState title="O catálogo ainda está vazio" description="Assim que um administrador publicar conteúdos, eles aparecem aqui para você assistir." mascot="sleep" />
       )}
+
+      {/* Hábito: meta de hoje, sequência, protetor e revisão */}
+      <HabitCard d={d} />
 
       {profile.level_suggestion && profile.cefr_level && <LevelSuggestion current={profile.cefr_level} suggested={profile.level_suggestion} />}
 

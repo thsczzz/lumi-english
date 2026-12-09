@@ -15,6 +15,7 @@ import { SKILLS, SKILL_LABELS, strengthsAndWeaknesses } from "@/lib/adaptive";
 import { formatClock } from "@/lib/vtt";
 import { formatStudyTime } from "@/lib/format";
 import type { Cefr } from "@/lib/cefr";
+import { LevelPath } from "@/components/learning/level-path";
 
 export const metadata = { title: "Progresso" };
 
@@ -23,7 +24,7 @@ export default async function ProgressPage() {
   await requirePaidPage(uid);
   const profileP = requirePageUser().then((r) => r.profile);
   const db = createAdminClient();
-  const [profile, stats, d, plan, { data: activities }, { data: history }, { data: levels }] = await Promise.all([
+  const [profile, stats, d, plan, { data: activities }, { data: history }, { data: levels }, { data: doneByLevel }, { data: recentAnswers }] = await Promise.all([
     profileP,
     getSkillStats(uid),
     getDashboard(uid, profileP),
@@ -31,7 +32,15 @@ export default async function ProgressPage() {
     db.from("learning_activities").select("id,checkpoint_index,segment_start,segment_end,status,correct_count,question_count,completed_at,created_at,videos(title,slug)").eq("user_id", uid).order("created_at", { ascending: false }).limit(20),
     db.from("viewing_progress").select("position_seconds,completed,last_watched_at,total_credited_seconds,videos(title,slug,duration_seconds)").eq("user_id", uid).order("last_watched_at", { ascending: false }).limit(20),
     db.from("user_levels").select("level,source,created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(10),
+    db.from("viewing_progress").select("videos(cefr_level)").eq("user_id", uid).eq("completed", true),
+    db.from("user_answers").select("is_correct").eq("user_id", uid).order("answered_at", { ascending: false }).limit(60),
   ]);
+  const completedByLevel: Partial<Record<Cefr, number>> = {};
+  for (const r of (doneByLevel ?? []) as unknown as { videos: { cefr_level: Cefr } | null }[]) {
+    if (r.videos) completedByLevel[r.videos.cefr_level] = (completedByLevel[r.videos.cefr_level] ?? 0) + 1;
+  }
+  const ra = recentAnswers ?? [];
+  const recent = { answers: ra.length, accuracy: ra.length ? Math.round((ra.filter((a) => a.is_correct).length / ra.length) * 100) : null };
   const { strengths, weaknesses } = strengthsAndWeaknesses(stats);
   const full = Boolean(plan.features.full_stats);
   const SOURCE: Record<string, string> = { placement: "Teste de nível", self: "Escolha própria", adaptive: "Ajuste pelo desempenho", admin: "Ajuste manual" };
@@ -45,6 +54,11 @@ export default async function ProgressPage() {
         </div>
         {profile.cefr_level && <LevelBadge level={profile.cefr_level} withName className="text-sm" />}
       </div>
+
+      <Card>
+        <CardHeader title="Sua trilha: do A1 ao B2" subtitle="O caminho até entender séries e filmes em inglês, etapa por etapa" />
+        <div className="p-5"><LevelPath current={profile.cefr_level} completedByLevel={completedByLevel} recent={recent} /></div>
+      </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>

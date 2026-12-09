@@ -1,6 +1,6 @@
 import "server-only";
 import { createAdminClient } from "../supabase/server";
-import { localDay, effectiveStreak, progressLevel } from "@/lib/gamification";
+import { localDay, streakStatus, nextStreakMilestone, progressLevel } from "@/lib/gamification";
 import type { Profile } from "../auth";
 
 /**
@@ -35,9 +35,16 @@ export async function getDashboard(uid: string, profileP: Promise<Profile>) {
   }
   const todayRow = days[days.length - 1];
   const lastRow = last.data?.[0] as unknown as { position_seconds: number; completed: boolean; videos: { id: string; slug: string; title: string; cover_url: string | null; duration_seconds: number; cefr_level: string } } | undefined;
+  const freezes = profile.streak_freezes ?? 0;
+  const status = streakStatus(profile.last_study_date, today, profile.current_streak, freezes);
   return {
     today,
-    streak: effectiveStreak(profile.last_study_date, today, profile.current_streak),
+    streak: status.streak,
+    studiedToday: status.studiedToday,
+    streakAtRisk: status.atRisk,
+    freezes,
+    freezesPending: status.freezesPending,
+    nextMilestone: nextStreakMilestone(status.streak),
     longestStreak: profile.longest_streak,
     xp: profile.xp,
     progress: progressLevel(profile.xp),

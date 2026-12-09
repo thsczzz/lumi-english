@@ -1,11 +1,25 @@
 import Link from "next/link";
-import { Subtitles, BookMarked, Target, Flame, ShieldCheck, Volume2, Pause } from "lucide-react";
+import { Subtitles, BookMarked, Target, Flame, ShieldCheck, Volume2, Pause, Languages, TriangleAlert, QrCode } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { ButtonLink } from "@/components/ui/button";
 import { Mascot } from "@/components/mascot/mascot";
 import { brand } from "@/config/brand";
 import { getUser } from "@/server/auth";
+import { createAdminClient } from "@/server/supabase/server";
+import { LevelPath } from "@/components/learning/level-path";
+
+const brl = (cents: number) => `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;
+
+/** Planos à venda (sem o estado interno "free"). Se o banco falhar, a página abre sem preços. */
+async function getPlans(): Promise<{ id: string; name: string; price_cents: number }[]> {
+  try {
+    const { data } = await createAdminClient().from("plans").select("id,name,price_cents").eq("is_active", true).neq("id", "free").order("sort_order");
+    return data ?? [];
+  } catch {
+    return [];
+  }
+}
 
 /** Moldura de player com uma fala real de Tears of Steel e o cartão do glossário aberto. */
 function PlayerScene() {
@@ -42,7 +56,12 @@ function PlayerScene() {
 }
 
 export default async function Landing() {
-  const user = await getUser();
+  const [user, plans] = await Promise.all([getUser(), getPlans()]);
+  const brazil = [
+    { icon: Languages, title: "Explicação em português", text: "Toda resposta vem explicada em português claro, com a estrutura da frase e exemplos. Nada de inglês para explicar inglês." },
+    { icon: TriangleAlert, title: "Alerta de falso amigo", text: "\"Actually\" não é \"atualmente\", \"push\" não é \"puxar\". O Lumi marca na legenda as palavras que mais enganam brasileiros." },
+    { icon: QrCode, title: "Preço em reais, com Pix", text: "Assinatura mensal em reais, paga com Pix ou cartão. Sem dólar, sem IOF, cancele quando quiser." },
+  ];
   const features = [
     { icon: Subtitles, title: "Glossário dentro da legenda", text: "As palavras importantes da cena vêm marcadas. Um toque mostra tradução, sentido naquela fala, pronúncia e exemplo." },
     { icon: Target, title: "Perguntas sobre o que você ouviu", text: "Vocabulário, listening, gramática, interpretação e expressões, sempre sobre o trecho que já passou." },
@@ -78,7 +97,7 @@ export default async function Landing() {
               <ButtonLink href={user ? "/dashboard" : "/cadastro"} size="lg">{user ? "Continuar aprendendo" : "Começar agora"}</ButtonLink>
               <ButtonLink href="#como-funciona" variant="secondary" size="lg">Como funciona</ButtonLink>
             </div>
-            <p className="mt-4 text-sm text-subtle">Teste de nível gratuito · do A1 ao C2</p>
+            <p className="mt-4 text-sm text-subtle">Teste de nível gratuito · trilha do A1 ao B2 · explicações em português</p>
           </div>
           <PlayerScene />
         </section>
@@ -128,7 +147,38 @@ export default async function Landing() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-5 pb-20">
+        <section id="feito-para-brasileiros" className="border-y border-line bg-surface">
+          <div className="mx-auto max-w-6xl px-5 py-20">
+            <span className="caption-tag">[ feito para brasileiros ]</span>
+            <h2 className="mt-4 font-display text-3xl md:text-4xl">Do A1 ao B2, <span className="marker">em português</span> do começo ao fim</h2>
+            <p className="mt-3 max-w-2xl text-muted">Os outros apps são feitos para o mundo todo. O Lumi foi pensado para quem fala português e quer entender séries e filmes em inglês.</p>
+            <div className="mt-10 grid gap-8 md:grid-cols-3">
+              {brazil.map(({ icon: Icon, title, text }) => (
+                <div key={title}>
+                  <span className="grid h-10 w-10 place-items-center rounded-lg border-2 border-ink bg-marker shadow-[2px_2px_0_var(--color-stamp)]"><Icon className="h-5 w-5 text-night" /></span>
+                  <h3 className="mt-3 font-semibold">{title}</h3>
+                  <p className="mt-1 text-sm text-muted">{text}</p>
+                </div>
+              ))}
+            </div>
+            <h3 className="mt-14 font-display text-2xl">Sua trilha, etapa por etapa</h3>
+            <p className="mt-1 text-sm text-muted">Você faz o teste de nível, começa na etapa certa e o Lumi avisa quando é hora de subir.</p>
+            <div className="mt-6"><LevelPath /></div>
+            {plans.length > 0 && (
+              <div className="mt-14 flex flex-col gap-4 rounded-2xl border-2 border-ink bg-bg p-6 shadow-[4px_4px_0_var(--color-stamp)] md:flex-row md:items-center md:justify-between">
+                <div>
+                  <p className="font-display text-2xl">Planos a partir de {brl(Math.min(...plans.map((p) => p.price_cents)))}/mês</p>
+                  <p className="mt-1 text-sm text-muted">
+                    {plans.map((p) => `${p.name}: ${brl(p.price_cents)}`).join(" · ")} · Pix ou cartão · cancele quando quiser
+                  </p>
+                </div>
+                <ButtonLink href={user ? "/planos" : "/cadastro"} size="lg">{user ? "Ver planos" : "Começar agora"}</ButtonLink>
+              </div>
+            )}
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-5 py-20">
           <div className="flex flex-col items-center gap-8 rounded-[1.75rem] bg-primary p-10 text-white md:flex-row md:p-12">
             <Mascot variant="wave" size={140} className="shrink-0" />
             <div className="flex-1 text-center md:text-left">
