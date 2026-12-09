@@ -11,6 +11,7 @@ import { Mascot } from "@/components/mascot/mascot";
 import { cn } from "@/lib/cn";
 import { UpgradeButton } from "./upgrade-button";
 import { AwaitPayment } from "./await-payment";
+import { getLaunchState } from "@/server/launch";
 
 export const metadata = { title: "Planos" };
 
@@ -38,7 +39,7 @@ export default async function PlansPage({ searchParams }: PageProps<"/planos">) 
   const sp = await searchParams;
   const profileP = requirePageUser().then((r) => r.profile);
   const db = createAdminClient();
-  const [profile, { data: plansRaw }, { data: limits }, current, paid, { data: sub }] = await Promise.all([
+  const [profile, { data: plansRaw }, { data: limits }, current, paid, { data: sub }, launch] = await Promise.all([
     profileP,
     // "free" é só o estado "sem assinatura": não aparece à venda.
     db.from("plans").select("id,name,description,price_cents,features,sort_order").eq("is_active", true).neq("id", "free").order("sort_order"),
@@ -46,7 +47,10 @@ export default async function PlansPage({ searchParams }: PageProps<"/planos">) 
     getUserPlan(uid),
     hasPaidAccess(uid),
     db.from("subscriptions").select("current_period_end").eq("user_id", uid).maybeSingle(),
+    getLaunchState(),
   ]);
+  const founder = launch.active ? launch.offer : null;
+  const founderPrice = (planId: string) => founder?.plans[planId]?.price_cents;
   const usage = paid ? await getUsageToday(uid, profile.timezone) : {};
   const plans = (plansRaw ?? []) as PlanRow[];
   const subscribed = current.id !== "free";
@@ -82,6 +86,16 @@ export default async function PlansPage({ searchParams }: PageProps<"/planos">) 
 
       {sp.pago === "1" && !subscribed && <AwaitPayment />}
 
+      {founder && !subscribed && (
+        <div className="rounded-2xl border-2 border-ink bg-marker px-5 py-4 text-night shadow-[4px_4px_0_var(--color-stamp)]">
+          <p className="font-display text-xl">{founder.title}</p>
+          <p className="mt-1 text-sm">
+            {founder.text || "Assine agora e pague o preço de lançamento enquanto continuar assinante."}
+            {launch.spotsLeft != null && <> Restam <b>{launch.spotsLeft} vagas</b>.</>}
+          </p>
+        </div>
+      )}
+
       {paid && (
         <Card className="p-5">
           <h2 className="font-display text-lg font-semibold">Seu uso hoje</h2>
@@ -113,7 +127,11 @@ export default async function PlansPage({ searchParams }: PageProps<"/planos">) 
               <div key={p.id} className="rounded-3xl border border-line-strong bg-surface p-6 md:p-7">
                 <h2 className="font-display text-2xl font-bold">{p.name}</h2>
                 <p className="mt-1 text-sm text-muted">{p.description}</p>
-                <p className="mt-5 font-display text-4xl font-bold">{brl(p.price_cents)}<span className="text-base font-medium text-muted">/mês</span></p>
+                <p className="mt-5 font-display text-4xl font-bold">
+                  {founderPrice(p.id) ? <><span className="mr-2 text-xl text-subtle line-through">{brl(p.price_cents)}</span>{brl(founderPrice(p.id)!)}</> : brl(p.price_cents)}
+                  <span className="text-base font-medium text-muted">/mês</span>
+                </p>
+                {founderPrice(p.id) && <p className="mt-1 text-sm font-semibold text-primary">{founder!.title}, para sempre</p>}
                 <ul className="mt-6 space-y-2.5 text-sm">
                   {rows.map((r) => (
                     <li key={r.key} className={cn("flex items-start gap-2", !r.on && "text-subtle line-through decoration-line-strong")}>
@@ -128,7 +146,8 @@ export default async function PlansPage({ searchParams }: PageProps<"/planos">) 
             );
           }
 
-          const diff = base ? p.price_cents - base.price_cents : 0;
+          const topPrice = founderPrice(p.id) ?? p.price_cents;
+          const diff = base ? topPrice - (founderPrice(base.id) ?? base.price_cents) : 0;
           return (
             <div key={p.id} className="relative rounded-3xl border-2 border-ink bg-night p-6 text-white shadow-[8px_8px_0_var(--color-marker)] order-first mt-4 md:order-none md:-my-4 md:mt-0 md:p-8">
               <span className="absolute -top-4 left-6 rotate-[-2deg] rounded-md border-2 border-ink bg-marker px-3 py-1 text-xs font-bold uppercase tracking-wider text-ink shadow-[2px_2px_0_var(--color-ink)]">
@@ -140,9 +159,13 @@ export default async function PlansPage({ searchParams }: PageProps<"/planos">) 
                 <h2 className="font-display text-3xl font-bold">{p.name}</h2>
               </div>
               <p className="mt-1 text-sm text-white/70">{p.description}</p>
-              <p className="mt-5 font-display text-5xl font-bold">{brl(p.price_cents)}<span className="text-base font-medium text-white/60">/mês</span></p>
+              <p className="mt-5 font-display text-5xl font-bold">
+                {topPrice !== p.price_cents && <span className="mr-2 text-2xl text-white/50 line-through">{brl(p.price_cents)}</span>}
+                {brl(topPrice)}<span className="text-base font-medium text-white/60">/mês</span>
+              </p>
+              {topPrice !== p.price_cents && <p className="mt-1 text-sm font-semibold text-marker">{founder!.title}, para sempre</p>}
               <p className="mt-2 text-sm text-white/70">
-                Cerca de {brl(Math.round(p.price_cents / 30))} por dia
+                Cerca de {brl(Math.round(topPrice / 30))} por dia
                 {diff > 0 && <> · só <b className="bg-marker px-1 text-ink">{brl(diff)} a mais</b> que o {base!.name}</>}
               </p>
               {base && <p className="mt-6 text-xs font-semibold uppercase tracking-wider text-white/50">Tudo do {base.name}, e mais:</p>}

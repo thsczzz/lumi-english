@@ -30,3 +30,16 @@ Não existe mais plano gratuito. Só usa o app quem tem assinatura ativa (ou é 
 4. (Opcional) Na Cakto, página de obrigado/redirecionamento após a compra: `https://<seu site>/planos?pago=1` (a página espera a confirmação e atualiza sozinha).
 
 O app nunca recebe nem guarda dados de cartão: o checkout acontece na página da Cakto.
+
+## Preço de fundador (oferta de lançamento)
+
+1. Na Cakto, crie uma oferta nova no produto "APP ENG" para cada plano com o preço de fundador (ex.: "APP ENG Fundador" R$ 19,90 e "APP ENG Max Fundador" R$ 24,90, assinatura mensal).
+2. No app, vá em **Admin > Lançamento > Oferta de lançamento**, cole o link de cada oferta, defina o preço, as vagas e ligue a oferta.
+3. Enquanto a oferta vale (ligada, dentro do prazo e com vagas), a página inicial e a página de Planos mostram o preço de fundador, e o botão "Assinar" leva para a oferta especial. O webhook reconhece o plano pelo código da oferta, mesmo depois que a oferta for desligada.
+4. Vagas usadas = assinaturas pagas pela Cakto. Quando acabam, o site volta sozinho para o preço normal. Quem já assinou continua pagando o preço de fundador (a Cakto renova a oferta original).
+
+## Funil e lista de espera
+
+- `funnel_events`: visitas na página inicial (uma por pessoa a cada 30 min), cadastros e cliques em "Assinar". Pagamentos vêm de `billing_events`.
+- Origem: links com `?ref=instagram` (ou `?utm_source=`) ficam guardados 30 dias no navegador e aparecem por canal em Admin > Lançamento.
+- `waitlist`: lista de espera da extensão para Netflix/Prime. Baixe em CSV pelo botão "Baixar planilha".

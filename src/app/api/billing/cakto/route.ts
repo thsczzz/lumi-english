@@ -3,6 +3,7 @@ import { createAdminClient } from "@/server/supabase/server";
 import { clearPlanCache } from "@/server/plans";
 import { env } from "@/server/env";
 import { log } from "@/server/log";
+import { parseOffer } from "@/lib/launch";
 import { caktoAction, PAID_PERIOD_DAYS, readCallback, resolveCaktoPlan, verifyCaktoWebhook, type SellablePlan } from "@/lib/cakto";
 
 type CaktoPayload = {
@@ -63,8 +64,16 @@ export async function POST(req: Request) {
     userId = (found as string | null) ?? null;
   }
 
-  const { data: plans } = await db.from("plans").select("id,name,price_cents,checkout_url,sort_order").eq("is_active", true).neq("id", "free");
-  const planId = resolveCaktoPlan(data.offer, (plans ?? []) as SellablePlan[]);
+  const [{ data: plans }, { data: launchRow }] = await Promise.all([
+    db.from("plans").select("id,name,price_cents,checkout_url,sort_order").eq("is_active", true).neq("id", "free"),
+    db.from("app_settings").select("value").eq("key", "launch_offer").maybeSingle(),
+  ]);
+  // Ofertas de preço de fundador também identificam o plano (mesmo que a oferta já tenha sido desligada).
+  const founder: SellablePlan[] = Object.entries(parseOffer(launchRow?.value).plans).flatMap(([id, o]) => {
+    const p = (plans ?? []).find((x) => x.id === id);
+    return p ? [{ id, name: p.name, price_cents: o.price_cents, checkout_url: o.checkout_url }] : [];
+  });
+  const planId = resolveCaktoPlan(data.offer, [...((plans ?? []) as SellablePlan[]), ...founder]);
   const rank = (id: string | null | undefined) => (plans ?? []).find((p) => p.id === id)?.sort_order ?? -1;
 
   if (userId && planId && action !== "ignore") {
