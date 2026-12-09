@@ -32,7 +32,19 @@ create index if not exists funnel_events_user_idx on public.funnel_events (user_
 alter table public.funnel_events enable row level security;
 grant all on public.funnel_events to service_role;
 
--- Oferta de lançamento: começa desligada; o admin liga em /admin/lancamento.
+-- Oferta de lançamento (preço de fundador, decidido em 09/12/2026): os 30 primeiros pagam
+-- R$ 19,90 (Premium) ou R$ 24,90 (Max) para sempre. Ofertas "APP ENG Fundador" e
+-- "APP ENG Max Fundador" na Cakto. Editável ou desligável em /admin/lancamento.
 insert into public.app_settings (key, value) values
-  ('launch_offer', '{"enabled": false}'::jsonb)
+  ('launch_offer', '{
+    "enabled": true,
+    "title": "Preço de fundador",
+    "text": "Os 30 primeiros assinantes pagam o preço de lançamento para sempre, enquanto continuarem assinando.",
+    "spots_total": 30,
+    "ends_at": null,
+    "plans": {
+      "premium": {"price_cents": 1990, "checkout_url": "https://pay.cakto.com.br/htfotwq"},
+      "max": {"price_cents": 2490, "checkout_url": "https://pay.cakto.com.br/x53iawn"}
+    }
+  }'::jsonb)
 on conflict (key) do nothing;
