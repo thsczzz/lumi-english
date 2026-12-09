@@ -7,17 +7,7 @@ insert into public.app_settings (key, value, description) values
   ('level_change_min_answers', '30', 'Respostas mínimas antes de sugerir mudança de nível')
 on conflict (key) do nothing;
 
-insert into public.plans (id, name, description, price_cents, features, catalog_limit, sort_order) values
-  ('free', 'Gratuito', 'Comece a aprender com séries e filmes.', 0,
-   '{"full_stats":false,"premium_catalog":false}', 6, 0),
-  ('premium', 'Premium', 'Catálogo completo, atividades ilimitadas e estatísticas completas.', 2990,
-   '{"full_stats":true,"premium_catalog":true}', null, 1)
-on conflict (id) do nothing;
-
-insert into public.usage_limits (plan_id, metric, daily_limit) values
-  ('free', 'activities', 6),
-  ('premium', 'activities', null)
-on conflict do nothing;
+-- Planos (free, premium, max) e limites ficam na migração 20261209000001_cakto_billing.sql.
 
 insert into public.video_categories (slug, name, sort_order) values
   ('comedia','Comédia',1), ('drama','Drama',2), ('acao','Ação',3), ('romance','Romance',4),

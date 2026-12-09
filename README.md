@@ -191,7 +191,8 @@ npm test                      # 31 testes de unidade (legendas, tempo efetivo, r
 npm run typecheck             # TypeScript
 npm run lint                  # ESLint
 
-# Integração (23 testes: cadastro, RLS, admin, pausas, perguntas, glossário, respostas, XP, limites)
+# Integração (25 testes: cadastro, RLS, admin, assinatura/Cakto, pausas, perguntas, glossário, respostas, XP, limites)
+# O app de teste precisa de CAKTO_WEBHOOK_SECRET=segredo-de-teste
 npx supabase start && npx supabase db reset && npm run catalog:import
 npm run build
 npx next start -p 3100        # em outro terminal
@@ -225,7 +226,7 @@ docs/                 integração de pagamentos
 
 ## Limitações conhecidas
 
-- **Pagamento** ainda não cobra: o botão "Assinar Premium" informa que o pagamento não está ativo. O administrador pode conceder Premium manualmente. Integração planejada em [docs/PAGAMENTOS.md](docs/PAGAMENTOS.md).
+- **Pagamento** pela Cakto: sem plano gratuito, planos Premium (R$ 29,90) e Max (R$ 39,90). O webhook libera o acesso sozinho; o administrador também pode conceder um plano manualmente. Veja [docs/PAGAMENTOS.md](docs/PAGAMENTOS.md).
 - Os vídeos do catálogo vêm dos servidores do Wikimedia Commons; se o Commons estiver lento, o player mostra um aviso para recarregar.
 - A pronúncia usa a voz do próprio navegador/celular, então a qualidade varia de aparelho para aparelho.
 - Só **Tears of Steel** e **Elephants Dream** vêm com perguntas e glossário prontos. Os outros 8 títulos tocam sem pausas até você cadastrar perguntas para eles.

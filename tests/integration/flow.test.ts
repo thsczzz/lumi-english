@@ -3,8 +3,11 @@
  * Cobre: cadastro (gatilho de perfil/plano), RLS, proteção do admin, contagem de tempo efetivo,
  * pausa no intervalo, idempotência, perguntas cadastradas por trecho, respostas, XP,
  * glossário, vocabulário + revisão espaçada, limites do plano e vídeo sem perguntas.
+ * Sem plano gratuito: só estuda quem assinou (webhook da Cakto). O app de teste
+ * precisa rodar com CAKTO_WEBHOOK_SECRET=segredo-de-teste.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createHmac } from "node:crypto";
 import { admin, call, createUser, sleep, type TestUser } from "./helpers";
 
 let a: TestUser;
@@ -12,7 +15,8 @@ let b: TestUser;
 let videoId: string;
 const INTERVAL = 30; // mínimo aceito pelo servidor
 let oldInterval: unknown;
-let oldActLimit: number | null = null;
+let oldActLimit: number | null | undefined;
+const WEBHOOK_SECRET = process.env.CAKTO_WEBHOOK_SECRET ?? "segredo-de-teste";
 
 beforeAll(async () => {
   const { data: s } = await admin.from("app_settings").select("value").eq("key", "checkpoint_interval_seconds").single();
@@ -26,12 +30,12 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await admin.from("app_settings").upsert({ key: "checkpoint_interval_seconds", value: oldInterval ?? 300 });
-  if (oldActLimit !== null) await admin.from("usage_limits").update({ daily_limit: oldActLimit }).eq("plan_id", "free").eq("metric", "activities");
+  if (oldActLimit !== undefined) await admin.from("usage_limits").update({ daily_limit: oldActLimit }).eq("plan_id", "max").eq("metric", "activities");
   for (const u of [a, b]) if (u) await admin.auth.admin.deleteUser(u.id);
 });
 
 describe("cadastro e segurança", () => {
-  it("cria perfil e assinatura gratuita automaticamente", async () => {
+  it("cria perfil sem assinatura automaticamente", async () => {
     const { data: p } = await admin.from("users_profiles").select("full_name, is_admin, xp").eq("id", a.id).single();
     expect(p).toMatchObject({ full_name: "ana", is_admin: false, xp: 0 });
     const { data: s } = await admin.from("subscriptions").select("plan_id").eq("user_id", a.id).single();
@@ -57,6 +61,51 @@ describe("cadastro e segurança", () => {
 
   it("onboarding define o nível", async () => {
     for (const u of [a, b]) expect((await call(u, "POST", "/api/onboarding/level", { level: "B1", dailyGoal: 15 })).status).toBe(200);
+  });
+
+  it("sem assinatura: estudo bloqueado e páginas mandam para /planos", async () => {
+    const r = await call<{ code: string }>(a, "POST", "/api/watch/session", { videoId });
+    expect(r.status).toBe(402);
+    expect(r.body.code).toBe("subscription_required");
+    // A página já começou a ser enviada: o redirecionamento vai no corpo (o navegador segue sozinho).
+    const res = await fetch("http://127.0.0.1:3100/dashboard", { redirect: "manual", headers: { cookie: a.cookie } });
+    expect(res.headers.get("location") ?? (await res.text())).toContain("/planos");
+    expect((await fetch("http://127.0.0.1:3100/planos", { headers: { cookie: a.cookie } })).status).toBe(200);
+  });
+
+  it("checkout devolve o link da Cakto marcado com o usuário", async () => {
+    const r = await call<{ url: string }>(a, "POST", "/api/billing/checkout", { plan: "premium" });
+    expect(r.status).toBe(200);
+    const u = new URL(r.body.url);
+    expect(u.hostname).toBe("pay.cakto.com.br");
+    expect(u.pathname).toBe("/33gc4sm_1439652");
+    expect(new URL((await call<{ url: string }>(a, "POST", "/api/billing/checkout", { plan: "max" })).body.url).pathname).toBe("/xiafcps");
+    expect((await call(a, "POST", "/api/billing/checkout", { plan: "free" })).status).toBe(404);
+    expect(u.searchParams.get("callback")).toMatch(new RegExp(`^${a.id}\\.`));
+  });
+
+  it("webhook da Cakto libera o plano comprado (pelo callback e pelo e-mail) e recusa assinatura falsa", async () => {
+    const { body: ck } = await call<{ url: string }>(a, "POST", "/api/billing/checkout", { plan: "premium" });
+    const callback = new URL(ck.url).searchParams.get("callback");
+    const send = async (payload: object, secret = WEBHOOK_SECRET) => {
+      const raw = JSON.stringify(payload);
+      const ts = String(Math.floor(Date.now() / 1000));
+      const sig = "v1=" + createHmac("sha256", secret).update(`${ts}.${raw}`).digest("hex");
+      return fetch("http://127.0.0.1:3100/api/billing/cakto", { method: "POST", headers: { "content-type": "application/json", "x-cakto-signature": sig, "x-cakto-timestamp": ts }, body: raw });
+    };
+    const order = (id: string, extra: object) => ({ event: "purchase_approved", data: { id, status: "paid", customer: { email: "outro@example.test" }, ...extra } });
+    expect((await send(order(`o-${Date.now()}-x`, { callback }), "segredo-errado")).status).toBe(401);
+    expect((await send(order(`o-${Date.now()}-a`, { callback, offer: { id: "33gc4sm", name: "APP ENG", price: 29.9 } }))).status).toBe(200);
+    expect((await send(order(`o-${Date.now()}-b`, { customer: { email: b.email.toUpperCase() }, offer: { id: "xiafcps", name: "APP ENG Max", price: 39.9 } }))).status).toBe(200);
+    const planOf = async (u: TestUser) => (await admin.from("subscriptions").select("plan_id,status,provider,current_period_end").eq("user_id", u.id).single()).data!;
+    for (const [u, plan] of [[a, "premium"], [b, "max"]] as const) {
+      const s = await planOf(u);
+      expect(s).toMatchObject({ plan_id: plan, status: "active", provider: "cakto" });
+      expect(new Date(s.current_period_end).getTime()).toBeGreaterThan(Date.now() + 30 * 86400_000);
+    }
+    // Renovação de um Premium esquecido não rebaixa quem já está no Max
+    expect((await send({ event: "subscription_renewed", data: { id: `o-${Date.now()}-c`, customer: { email: b.email }, offer: { id: "33gc4sm" } } })).status).toBe(200);
+    expect((await planOf(b)).plan_id).toBe("max");
   });
 });
 
@@ -175,10 +224,10 @@ describe("glossário, vocabulário e limites", () => {
     expect((await call(b, "POST", `/api/vocabulary/${wordId}/review`, { grade: 4 })).status).toBe(404);
   });
 
-  it("respeita o limite diário de atividades do plano gratuito (configurável no banco)", async () => {
-    const { data: l } = await admin.from("usage_limits").select("daily_limit").eq("plan_id", "free").eq("metric", "activities").single();
-    oldActLimit = l?.daily_limit ?? 6;
-    await admin.from("usage_limits").update({ daily_limit: 0 }).eq("plan_id", "free").eq("metric", "activities");
+  it("respeita o limite diário de atividades do plano (configurável no banco)", async () => {
+    const { data: l } = await admin.from("usage_limits").select("daily_limit").eq("plan_id", "max").eq("metric", "activities").single();
+    oldActLimit = l?.daily_limit ?? null;
+    await admin.from("usage_limits").update({ daily_limit: 0 }).eq("plan_id", "max").eq("metric", "activities");
     // Bruno assiste até a primeira pausa
     const s = await call<{ sessionId: string }>(b, "POST", "/api/watch/session", { videoId });
     await call(b, "POST", "/api/watch/heartbeat", { sessionId: s.body.sessionId, seq: 1, ranges: [[0, 4]], position: 4 });

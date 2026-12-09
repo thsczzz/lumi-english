@@ -1,3 +1,4 @@
+import { requirePaidPage } from "@/server/access";
 import { notFound, redirect } from "next/navigation";
 import { getUser, requirePageUser } from "@/server/auth";
 import { getVideoBySlug } from "@/server/data/catalog";
@@ -9,6 +10,7 @@ export default async function WatchPage({ params, searchParams }: PageProps<"/as
   const sp = await searchParams;
   const user = await getUser();
   if (!user) redirect("/entrar");
+  await requirePaidPage(user.id);
   // Perfil e vídeo (com legendas, progresso e glossário) saem juntos.
   const [{ profile }, v] = await Promise.all([requirePageUser(), getVideoBySlug(user.id, slug, { glossary: true })]);
   if (!v) notFound();

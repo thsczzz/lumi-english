@@ -10,7 +10,7 @@ import { api } from "@/lib/api";
 const METRICS = { activities: "Atividades (pausas com perguntas) por dia" } as const;
 const FEATURES: Record<string, string> = { full_stats: "Estatísticas completas", premium_catalog: "Catálogo Premium" };
 
-type Plan = { id: string; name: string; description: string; price_cents: number; features: Record<string, boolean>; is_active: boolean; catalog_limit: number | null; limits: Record<string, number | null> };
+type Plan = { id: string; name: string; description: string; price_cents: number; features: Record<string, boolean>; is_active: boolean; catalog_limit: number | null; checkout_url?: string | null; limits: Record<string, number | null> };
 
 function PlanCard({ plan }: { plan: Plan }) {
   const [p, setP] = useState(plan);
@@ -21,7 +21,7 @@ function PlanCard({ plan }: { plan: Plan }) {
   async function save() {
     setBusy(true);
     try {
-      await api(`/api/admin/plans/${p.id}`, { method: "PUT", json: { name: p.name, description: p.description, price_cents: p.price_cents, features: p.features, is_active: p.is_active, catalog_limit: p.catalog_limit, limits: Object.fromEntries(Object.keys(METRICS).map((m) => [m, p.limits[m] ?? null])) } });
+      await api(`/api/admin/plans/${p.id}`, { method: "PUT", json: { name: p.name, description: p.description, price_cents: p.price_cents, features: p.features, is_active: p.is_active, catalog_limit: p.catalog_limit, checkout_url: p.checkout_url?.trim() || null, limits: Object.fromEntries(Object.keys(METRICS).map((m) => [m, p.limits[m] ?? null])) } });
       toast({ kind: "success", title: `Plano ${p.name} salvo` });
       router.refresh();
     } catch (e) {
@@ -33,13 +33,18 @@ function PlanCard({ plan }: { plan: Plan }) {
       <CardHeader className="mb-4 p-0" title={`Plano ${p.name}`} subtitle={`ID: ${p.id}`} />
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="Nome" htmlFor={`${p.id}-name`}><Input id={`${p.id}-name`} value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} /></Field>
-        <Field label="Preço mensal (R$)" htmlFor={`${p.id}-price`} hint="Exibido na página de planos. Cobrança real requer gateway de pagamento."><Input id={`${p.id}-price`} type="number" step="0.01" min={0} value={(p.price_cents / 100).toFixed(2)} onChange={(e) => setP({ ...p, price_cents: Math.round(Number(e.target.value) * 100) })} /></Field>
+        <Field label="Preço mensal (R$)" htmlFor={`${p.id}-price`} hint="Exibido na página de planos. O valor cobrado é o da oferta na Cakto: mude nos dois lugares."><Input id={`${p.id}-price`} type="number" step="0.01" min={0} value={(p.price_cents / 100).toFixed(2)} onChange={(e) => setP({ ...p, price_cents: Math.round(Number(e.target.value) * 100) })} /></Field>
         <div className="md:col-span-2"><Field label="Descrição" htmlFor={`${p.id}-desc`}><Input id={`${p.id}-desc`} value={p.description} onChange={(e) => setP({ ...p, description: e.target.value })} /></Field></div>
         {Object.entries(METRICS).map(([m, label]) => (
           <Field key={m} label={label} htmlFor={`${p.id}-${m}`} hint="Vazio = ilimitado">
             <Input id={`${p.id}-${m}`} type="number" min={0} value={p.limits[m] ?? ""} onChange={(e) => setP({ ...p, limits: { ...p.limits, [m]: nullableNum(e.target.value) } })} />
           </Field>
         ))}
+        {p.id !== "free" && (
+          <div className="md:col-span-2"><Field label="Link do checkout (Cakto)" htmlFor={`${p.id}-checkout`} hint="Cakto > Produtos > APP ENG > Ofertas: copie o link da oferta deste plano.">
+            <Input id={`${p.id}-checkout`} type="url" placeholder="https://pay.cakto.com.br/..." value={p.checkout_url ?? ""} onChange={(e) => setP({ ...p, checkout_url: e.target.value })} />
+          </Field></div>
+        )}
         <Field label="Limite de títulos no catálogo" htmlFor={`${p.id}-cat`} hint="Vazio = catálogo inteiro">
           <Input id={`${p.id}-cat`} type="number" min={0} value={p.catalog_limit ?? ""} onChange={(e) => setP({ ...p, catalog_limit: nullableNum(e.target.value) })} />
         </Field>

@@ -1,3 +1,4 @@
+import { requirePaidPage } from "@/server/access";
 import { requirePageUser, requireUserId } from "@/server/auth";
 import { getCatalog, getRecommendations } from "@/server/data/catalog";
 import { CatalogBrowser } from "@/components/learning/catalog-browser";
@@ -7,6 +8,7 @@ export const metadata = { title: "Catálogo" };
 
 export default async function CatalogPage() {
   const uid = await requireUserId();
+  await requirePaidPage(uid);
   const [{ profile }, catalog] = await Promise.all([requirePageUser(), getCatalog(uid)]);
   const { videos, categories } = catalog;
   const level = profile.cefr_level ?? "A1";

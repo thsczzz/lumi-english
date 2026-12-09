@@ -1,5 +1,5 @@
 import { handler, ok, HttpError } from "@/server/http";
-import { requireApiProfile } from "@/server/profile";
+import { requirePaidApiProfile } from "@/server/access";
 import { createAdminClient } from "@/server/supabase/server";
 
 function shuffle<T>(a: T[]) {
@@ -10,7 +10,7 @@ function shuffle<T>(a: T[]) {
 
 /** Teste rápido só com as palavras salvas (sem IA): escolha a tradução correta. */
 export const GET = handler("vocabulary.quiz", async (req) => {
-  const profile = await requireApiProfile();
+  const profile = await requirePaidApiProfile();
   const size = Math.min(15, Math.max(4, Number(new URL(req.url).searchParams.get("size") ?? 8)));
   const { data } = await createAdminClient().from("saved_vocabulary").select("id,term,translation,example_en,due_at").eq("user_id", profile.id).order("due_at").limit(200);
   const words = (data ?? []).filter((w) => w.translation);

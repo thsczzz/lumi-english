@@ -1,3 +1,4 @@
+import { requirePaidPage } from "@/server/access";
 import Link from "next/link";
 import { Flame, Clock, BookOpenCheck, Target, Sparkles, Play, Repeat2, ChevronRight, Trophy, Info, RotateCcw } from "lucide-react";
 import { requirePageUser, requireUserId } from "@/server/auth";
@@ -26,6 +27,7 @@ function greeting(tz: string) {
 
 export default async function DashboardPage() {
   const uid = await requireUserId();
+  await requirePaidPage(uid);
   const profileP = requirePageUser().then((r) => r.profile);
   const [profile, d, catalog] = await Promise.all([profileP, getDashboard(uid, profileP), getCatalog(uid)]);
   const level = profile.cefr_level ?? "A1";

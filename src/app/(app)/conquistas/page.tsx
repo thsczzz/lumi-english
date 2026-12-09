@@ -1,3 +1,4 @@
+import { requirePaidPage } from "@/server/access";
 import * as Icons from "lucide-react";
 import { requirePageUser, requireUserId } from "@/server/auth";
 import { createAdminClient } from "@/server/supabase/server";
@@ -16,6 +17,7 @@ function iconFor(name: string) {
 
 export default async function AchievementsPage() {
   const uid = await requireUserId();
+  await requirePaidPage(uid);
   const db = createAdminClient();
   const [{ profile }, { data: all }, { data: mine }, { data: metrics }] = await Promise.all([
     requirePageUser(),

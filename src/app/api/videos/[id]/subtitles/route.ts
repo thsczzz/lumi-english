@@ -1,10 +1,11 @@
 import { z } from "zod";
-import { handler, ok, HttpError, requireApiUser } from "@/server/http";
+import { handler, ok, HttpError } from "@/server/http";
+import { requirePaidApiProfile } from "@/server/access";
 import { createAdminClient } from "@/server/supabase/server";
 
 /** Legendas (cues) de um vídeo publicado, para o player renderizar e permitir clique nas palavras. */
 export const GET = handler("video.subtitles", async (req, ctx: RouteContext<"/api/videos/[id]/subtitles">) => {
-  await requireApiUser();
+  await requirePaidApiProfile();
   const { id } = await ctx.params;
   if (!z.uuid().safeParse(id).success) throw new HttpError(400, "ID inválido.");
   const lang = new URL(req.url).searchParams.get("lang") ?? "en";

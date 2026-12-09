@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { handler, ok, parseBody } from "@/server/http";
-import { requireApiProfile } from "@/server/profile";
+import { requirePaidApiProfile } from "@/server/access";
 import { saveWord } from "@/server/learning/vocabulary";
 
 const Body = z.object({
@@ -15,7 +15,7 @@ const Body = z.object({
 });
 
 export const POST = handler("vocabulary.save", async (req) => {
-  const profile = await requireApiProfile();
+  const profile = await requirePaidApiProfile();
   const body = await parseBody(req, Body);
   return ok(await saveWord(profile.id, profile.timezone, body));
 }, { limit: { max: 60, windowSeconds: 60 } });

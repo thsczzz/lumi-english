@@ -1,82 +1,180 @@
-import { Check, X, Crown } from "lucide-react";
+import { Check, Crown, Sparkles, X } from "lucide-react";
 import { requirePageUser, requireUserId } from "@/server/auth";
 import { createAdminClient } from "@/server/supabase/server";
 import { getUserPlan, getUsageToday, METRIC_LABELS, type Metric } from "@/server/plans";
+import { hasPaidAccess } from "@/server/access";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ProgressBar } from "@/components/ui/progress";
-import { UpgradeButton } from "./upgrade-button";
+import { ButtonLink } from "@/components/ui/button";
+import { Mascot } from "@/components/mascot/mascot";
 import { cn } from "@/lib/cn";
+import { UpgradeButton } from "./upgrade-button";
+import { AwaitPayment } from "./await-payment";
 
 export const metadata = { title: "Planos" };
 
-const FEATURE_LABELS: Record<string, string> = {
-  premium_catalog: "Catálogo ampliado (títulos Premium)",
-  glossary: "Glossário nas legendas e revisão espaçada",
-  full_stats: "Estatísticas completas",
-};
+type PlanRow = { id: string; name: string; description: string; price_cents: number; features: Record<string, boolean>; sort_order: number };
+type Row = { key: string; label: string; on: boolean };
 
-export default async function PlansPage() {
+const brl = (cents: number) => `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;
+
+function rowsFor(p: PlanRow, activities: number | null | undefined): Row[] {
+  return [
+    { key: "activities", on: activities !== 0, label: activities === null || activities === undefined ? "Atividades com perguntas sem limite" : `${activities} ${METRIC_LABELS.activities} por dia` },
+    { key: "catalog", on: true, label: p.features.premium_catalog ? "Catálogo completo, com os títulos exclusivos" : "Catálogo de séries e filmes" },
+    { key: "glossary", on: true, label: "Glossário nas legendas e revisão espaçada" },
+    { key: "stats", on: Boolean(p.features.full_stats), label: "Estatísticas completas" },
+    { key: "progress", on: true, label: "Progresso, sequência e conquistas" },
+  ];
+}
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" });
+}
+
+export default async function PlansPage({ searchParams }: PageProps<"/planos">) {
   const uid = await requireUserId();
+  const sp = await searchParams;
   const profileP = requirePageUser().then((r) => r.profile);
   const db = createAdminClient();
-  const [, { data: plans }, { data: limits }, current, usage] = await Promise.all([
+  const [profile, { data: plansRaw }, { data: limits }, current, paid, { data: sub }] = await Promise.all([
     profileP,
-    db.from("plans").select("*").eq("is_active", true).order("sort_order"),
-    db.from("usage_limits").select("*"),
+    // "free" é só o estado "sem assinatura": não aparece à venda.
+    db.from("plans").select("id,name,description,price_cents,features,sort_order").eq("is_active", true).neq("id", "free").order("sort_order"),
+    db.from("usage_limits").select("plan_id,metric,daily_limit"),
     getUserPlan(uid),
-    profileP.then((p) => getUsageToday(uid, p.timezone)),
+    hasPaidAccess(uid),
+    db.from("subscriptions").select("current_period_end").eq("user_id", uid).maybeSingle(),
   ]);
+  const usage = paid ? await getUsageToday(uid, profile.timezone) : {};
+  const plans = (plansRaw ?? []) as PlanRow[];
+  const subscribed = current.id !== "free";
+  const currentRank = plans.find((p) => p.id === current.id)?.sort_order ?? -1;
+  const limitOf = (planId: string) => (limits ?? []).find((l) => l.plan_id === planId && l.metric === "activities")?.daily_limit;
+  const top = plans[plans.length - 1];
+  const base = plans.length > 1 ? plans[0] : null;
+  const baseRows = base ? rowsFor(base, limitOf(base.id)) : [];
+
   return (
     <div className="space-y-8 animate-fade-up">
-      <div>
-        <h1 className="font-display text-3xl font-bold tracking-tight">Planos</h1>
-        <p className="mt-1 text-muted">Você está no plano <b className="text-ink">{current.name}</b>.</p>
-      </div>
+      {!paid ? (
+        <Card className="flex flex-col items-center gap-5 p-6 text-center sm:flex-row sm:text-left">
+          <Mascot variant="wave" size={110} />
+          <div>
+            <h1 className="font-display text-3xl font-bold tracking-tight">Escolha seu plano</h1>
+            <p className="mt-2 text-muted">
+              Para assistir, responder às perguntas e salvar palavras, escolha um plano. O pagamento é feito na página segura da Cakto
+              {" "}(Pix ou cartão) e o acesso libera sozinho logo depois.
+            </p>
+          </div>
+        </Card>
+      ) : (
+        <div>
+          <h1 className="font-display text-3xl font-bold tracking-tight">Planos</h1>
+          <p className="mt-1 text-muted">
+            {subscribed
+              ? <>Você está no plano <b className="text-ink">{current.name}</b>{sub?.current_period_end ? <>, com acesso garantido até <b className="text-ink">{formatDate(sub.current_period_end)}</b></> : null}.</>
+              : <>Conta de administrador: acesso completo.</>}
+          </p>
+        </div>
+      )}
 
-      <Card className="p-5">
-        <h2 className="font-display text-lg font-semibold">Seu uso hoje</h2>
-        <div className="mt-4 grid gap-5 sm:grid-cols-3">
-          {(Object.keys(METRIC_LABELS) as Metric[]).map((m) => {
-            const lim = current.limits[m];
-            const used = usage[m] ?? 0;
+      {sp.pago === "1" && !subscribed && <AwaitPayment />}
+
+      {paid && (
+        <Card className="p-5">
+          <h2 className="font-display text-lg font-semibold">Seu uso hoje</h2>
+          <div className="mt-4 grid gap-5 sm:grid-cols-3">
+            {(Object.keys(METRIC_LABELS) as Metric[]).map((m) => {
+              const lim = current.limits[m];
+              const used = usage[m] ?? 0;
+              return (
+                <div key={m}>
+                  <div className="mb-1.5 flex justify-between text-sm"><span className="first-letter:uppercase">{METRIC_LABELS[m]}</span><span className="text-muted">{used}{lim !== null && lim !== undefined ? ` / ${lim}` : " · sem limite"}</span></div>
+                  <ProgressBar value={lim ? (used / lim) * 100 : 0} tone={lim && used >= lim ? "warning" : "primary"} />
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      )}
+
+      <div className="mx-auto grid max-w-4xl items-center gap-6 pt-4 md:grid-cols-2">
+        {plans.map((p) => {
+          const isTop = p.id === top?.id && plans.length > 1;
+          const isCurrent = p.id === current.id;
+          const rows = rowsFor(p, limitOf(p.id));
+          const upgrade = subscribed && p.sort_order > currentRank;
+          const cta = isCurrent ? null : upgrade ? `Fazer upgrade para o ${p.name}` : `Assinar ${p.name}`;
+
+          if (!isTop) {
             return (
-              <div key={m}>
-                <div className="mb-1.5 flex justify-between text-sm"><span className="first-letter:uppercase">{METRIC_LABELS[m]}</span><span className="text-muted">{used}{lim !== null && lim !== undefined ? ` / ${lim}` : " · ilimitado"}</span></div>
-                <ProgressBar value={lim ? (used / lim) * 100 : 0} tone={lim && used >= lim ? "warning" : "primary"} />
+              <div key={p.id} className="rounded-3xl border border-line-strong bg-surface p-6 md:p-7">
+                <h2 className="font-display text-2xl font-bold">{p.name}</h2>
+                <p className="mt-1 text-sm text-muted">{p.description}</p>
+                <p className="mt-5 font-display text-4xl font-bold">{brl(p.price_cents)}<span className="text-base font-medium text-muted">/mês</span></p>
+                <ul className="mt-6 space-y-2.5 text-sm">
+                  {rows.map((r) => (
+                    <li key={r.key} className={cn("flex items-start gap-2", !r.on && "text-subtle line-through decoration-line-strong")}>
+                      {r.on ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" /> : <X className="mt-0.5 h-4 w-4 shrink-0" />} {r.label}
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-7">
+                  {isCurrent ? <Badge tone="primary">Plano atual</Badge> : <UpgradeButton plan={p.id} label={cta!} className={buttonSecondary} />}
+                </div>
               </div>
             );
-          })}
-        </div>
-      </Card>
+          }
 
-      <div className="grid gap-5 md:grid-cols-2">
-        {(plans ?? []).map((p) => {
-          const isCurrent = p.id === current.id;
-          const pl = (limits ?? []).filter((l) => l.plan_id === p.id);
-          const premium = p.id !== "free";
+          const diff = base ? p.price_cents - base.price_cents : 0;
           return (
-            <div key={p.id} className={cn("relative rounded-3xl border p-6", premium ? "border-2 border-ink bg-surface shadow-[6px_6px_0_var(--color-primary)]" : "border-line bg-surface")}>
-              {premium && <Crown className="absolute right-6 top-6 h-6 w-6 text-warning" />}
-              <h2 className="font-display text-2xl font-bold">{p.name}</h2>
-              <p className="mt-1 text-sm text-muted">{p.description}</p>
-              <p className="mt-5 font-display text-4xl font-bold">{p.price_cents ? `R$ ${(p.price_cents / 100).toFixed(2).replace(".", ",")}` : "Grátis"}<span className="text-base font-medium text-muted">{p.price_cents ? "/mês" : ""}</span></p>
-              <ul className="mt-6 space-y-2.5 text-sm">
-                {pl.map((l) => <li key={l.metric} className="flex items-center gap-2"><Check className="h-4 w-4 text-success" /> {l.daily_limit === null ? `${METRIC_LABELS[l.metric as Metric]} ilimitadas`.replace(/^./, (c) => c.toUpperCase()) : `${l.daily_limit} ${METRIC_LABELS[l.metric as Metric]} por dia`}</li>)}
-                {Object.entries(FEATURE_LABELS).map(([k, label]) => {
-                  const on = k === "glossary" || Boolean((p.features as Record<string, boolean>)[k]);
-                  return <li key={k} className={cn("flex items-center gap-2", !on && "text-subtle")}>{on ? <Check className="h-4 w-4 text-success" /> : <X className="h-4 w-4" />} {label}</li>;
-                })}
-                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-success" /> Acompanhamento de progresso e gamificação</li>
-              </ul>
-              <div className="mt-6">
-                {isCurrent ? <Badge tone="primary">Plano atual</Badge> : premium ? <UpgradeButton /> : null}
+            <div key={p.id} className="relative rounded-3xl border-2 border-ink bg-night p-6 text-white shadow-[8px_8px_0_var(--color-marker)] order-first mt-4 md:order-none md:-my-4 md:mt-0 md:p-8">
+              <span className="absolute -top-4 left-6 rotate-[-2deg] rounded-md border-2 border-ink bg-marker px-3 py-1 text-xs font-bold uppercase tracking-wider text-ink shadow-[2px_2px_0_var(--color-ink)]">
+                Mais completo
+              </span>
+              <Mascot variant="laugh" size={92} className="absolute -right-3 -top-12 hidden rotate-6 sm:block" />
+              <div className="flex items-center gap-2">
+                <Crown className="h-6 w-6 text-marker" />
+                <h2 className="font-display text-3xl font-bold">{p.name}</h2>
               </div>
+              <p className="mt-1 text-sm text-white/70">{p.description}</p>
+              <p className="mt-5 font-display text-5xl font-bold">{brl(p.price_cents)}<span className="text-base font-medium text-white/60">/mês</span></p>
+              <p className="mt-2 text-sm text-white/70">
+                Cerca de {brl(Math.round(p.price_cents / 30))} por dia
+                {diff > 0 && <> · só <b className="bg-marker px-1 text-ink">{brl(diff)} a mais</b> que o {base!.name}</>}
+              </p>
+              {base && <p className="mt-6 text-xs font-semibold uppercase tracking-wider text-white/50">Tudo do {base.name}, e mais:</p>}
+              <ul className={cn("space-y-2.5 text-[0.95rem]", base ? "mt-3" : "mt-6")}>
+                {rows.map((r) => {
+                  const extra = base && r.on && baseRows.find((b) => b.key === r.key)?.label !== r.label;
+                  return (
+                    <li key={r.key} className={cn("flex items-start gap-2", extra ? "font-semibold" : "text-white/80")}>
+                      {extra ? <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-marker" /> : <Check className="mt-0.5 h-4 w-4 shrink-0 text-marker/80" />}
+                      <span className={cn(extra && "underline decoration-marker decoration-2 underline-offset-4")}>{r.label}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="mt-8">
+                {isCurrent
+                  ? <span className="inline-flex rounded-full bg-marker px-3 py-1 text-xs font-bold text-ink">Seu plano atual</span>
+                  : <UpgradeButton plan={p.id} label={cta!} className="h-13 bg-marker text-base text-ink shadow-[0_3px_0_#b39200] hover:bg-[#ffd633] active:shadow-[0_1px_0_#b39200]" />}
+              </div>
+              {upgrade && <p className="mt-3 text-xs text-white/60">Depois de assinar o {p.name}, cancele o plano anterior pelo e-mail da Cakto para não pagar os dois.</p>}
             </div>
           );
         })}
       </div>
-      <p className="text-xs text-subtle">Os limites e preços são configuráveis pelo administrador. O pagamento online ainda não está ativo.</p>
+
+      {paid && subscribed && <div className="flex justify-center"><ButtonLink href="/dashboard" variant="secondary">Continuar estudando</ButtonLink></div>}
+
+      <p className="text-center text-xs text-subtle">
+        Assinatura mensal pela Cakto, renovada automaticamente. Cancele quando quiser pelo e-mail de compra que a Cakto envia.
+      </p>
     </div>
   );
 }
+
+const buttonSecondary = "border border-line-strong bg-surface text-ink shadow-[0_2px_0_var(--color-line-strong)] hover:bg-surface-2";

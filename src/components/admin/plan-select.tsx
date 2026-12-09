@@ -11,7 +11,7 @@ export function PlanSelect({ userId, plans, current }: { userId: string; plans: 
     setValue(plan_id);
     try {
       await api(`/api/admin/users/${userId}/plan`, { json: { plan_id, months: plan_id === "free" ? 0 : 1 } });
-      toast({ kind: "success", title: plan_id === "free" ? "Plano alterado para Gratuito" : "Plano concedido por 30 dias (cortesia)" });
+      toast({ kind: "success", title: plan_id === "free" ? "Assinatura removida" : "Plano concedido por 30 dias (cortesia)" });
     } catch (e) {
       setValue(prev);
       toast({ kind: "error", title: (e as Error).message });
