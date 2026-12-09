@@ -206,34 +206,6 @@
     "is_premium": false
   },
   {
-    "slug": "night-of-the-living-dead",
-    "title": "Night of the Living Dead (1968)",
-    "commons_file": "Night of the Living Dead (1968).webm",
-    "description": "O clássico do terror: um grupo se refugia em uma casa durante um ataque de mortos-vivos. Diálogos naturais do inglês americano.",
-    "kind": "movie",
-    "category": "terror",
-    "cefr_level": "B2",
-    "difficulty": 4,
-    "duration_seconds": 5753,
-    "release_year": 1968,
-    "video_url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/24/Night_of_the_Living_Dead_%281968%29.webm/Night_of_the_Living_Dead_%281968%29.webm.480p.vp9.webm",
-    "video_url_fallback": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/24/Night_of_the_Living_Dead_%281968%29.webm/Night_of_the_Living_Dead_%281968%29.webm.360p.mpeg4.mov",
-    "cover_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Night_of_the_Living_Dead_%281968%29.webm/960px-Night_of_the_Living_Dead_%281968%29.webm.jpg",
-    "source_name": "Wikimedia Commons",
-    "source_url": "https://commons.wikimedia.org/wiki/File:Night_of_the_Living_Dead_%281968%29.webm",
-    "license": "Domínio público",
-    "license_url": "https://en.wikipedia.org/wiki/Night_of_the_Living_Dead#Copyright_status",
-    "attribution": "George A. Romero / Image Ten",
-    "subtitles": [
-      {
-        "language": "en",
-        "label": "English",
-        "url": "https://commons.wikimedia.org/w/api.php?action=timedtext&title=File%3ANight_of_the_Living_Dead_%281968%29.webm&lang=en&trackformat=vtt&origin=%2A"
-      }
-    ],
-    "is_premium": false
-  },
-  {
     "slug": "life-with-father",
     "title": "Life with Father (1947)",
     "commons_file": "Life with Father (1947 film) .webm",
