@@ -7,6 +7,8 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatDuration, KIND_LABELS } from "@/lib/format";
 import type { Cefr } from "@/lib/cefr";
+import { BatchAiQuestions } from "@/components/admin/batch-ai-questions";
+import { aiConfigured } from "@/server/ai/question-generator";
 
 export default async function AdminVideos() {
   const { data } = await createAdminClient()
@@ -14,12 +16,16 @@ export default async function AdminVideos() {
     .select("id, slug, title, kind, cefr_level, duration_seconds, is_published, is_premium, is_demo, license, cover_url, subtitles(language), video_categories(name), video_questions(count), video_glossary(count)")
     .order("created_at", { ascending: false });
   const videos = data ?? [];
+  const needQuestions = videos.filter((v) => v.kind !== "series"
+    && ((v.subtitles as { language: string }[] | null) ?? []).some((s) => s.language === "en")
+    && !(v.video_questions as unknown as { count: number }[])[0]?.count).map((v) => ({ id: v.id, title: v.title }));
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <p className="text-muted">{videos.length} conteúdo(s) cadastrado(s)</p>
         <ButtonLink href="/admin/videos/novo"><Plus className="size-4" /> Novo conteúdo</ButtonLink>
       </div>
+      <BatchAiQuestions videos={needQuestions} aiEnabled={aiConfigured()} />
       {videos.length === 0 ? (
         <EmptyState title="Nenhum conteúdo ainda" description="Cadastre um vídeo autorizado ou rode `npm run catalog:import` para importar o catálogo de demonstração." />
       ) : (

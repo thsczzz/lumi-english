@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Pencil, Plus, Trash2, Upload, CheckCircle2 } from "lucide-react";
+import { Pencil, Plus, Trash2, Upload, CheckCircle2, Sparkles, Send } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -58,7 +58,11 @@ const IMPORT_EXAMPLE = `[
   }
 ]`;
 
-export function QuestionManager({ videoId, questions, cues, intervalSeconds, maxPerPause }: { videoId: string; questions: AdminQuestion[]; cues: Cue[]; intervalSeconds: number; maxPerPause: number }) {
+export function QuestionManager({ videoId, questions, cues, intervalSeconds, maxPerPause, aiEnabled }: { videoId: string; questions: AdminQuestion[]; cues: Cue[]; intervalSeconds: number; maxPerPause: number; aiEnabled: boolean }) {
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiGlossary, setAiGlossary] = useState(true);
+  const [aiBusy, setAiBusy] = useState(false);
+  const drafts = questions.filter((q) => !q.is_active).length;
   const [editing, setEditing] = useState<AdminQuestion | "new" | null>(null);
   const [form, setForm] = useState<Form>(empty);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -143,13 +147,42 @@ export function QuestionManager({ videoId, questions, cues, intervalSeconds, max
     }
   }
 
+  async function generate() {
+    setAiBusy(true);
+    try {
+      const r = await api<{ created: number; glossaryCreated: number; skipped: number }>(`/api/admin/videos/${videoId}/generate-questions`, { json: { glossary: aiGlossary } });
+      toast({
+        kind: "success",
+        title: `${r.created} pergunta(s) criada(s) como rascunho`,
+        description: [r.glossaryCreated ? `${r.glossaryCreated} termo(s) no glossário` : "", r.skipped ? `${r.skipped} trecho(s) falharam; gere de novo para completar` : "", "Revise e clique em Publicar rascunhos."].filter(Boolean).join(" · "),
+      });
+      setAiOpen(false);
+      router.refresh();
+    } catch (err) {
+      toast({ kind: "error", title: (err as Error).message });
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  async function publishDrafts() {
+    if (!window.confirm(`Publicar ${drafts} pergunta(s) em rascunho? Elas passam a aparecer para os alunos.`)) return;
+    try {
+      const r = await api<{ published: number }>(`/api/admin/videos/${videoId}/questions/publish`, { method: "POST" });
+      toast({ kind: "success", title: `${r.published} pergunta(s) publicada(s)` });
+      router.refresh();
+    } catch (err) {
+      toast({ kind: "error", title: (err as Error).message });
+    }
+  }
+
   const setOpt = (i: number, v: string) => setForm((f) => ({ ...f, options: f.options.map((o, j) => (j === i ? v : o)) }));
 
   return (
     <Card className="p-5">
       <CardHeader className="mb-4 p-0" title={`Perguntas (${questions.length})`}
         subtitle={`O vídeo pausa a cada ${Math.round(intervalSeconds / 60)} min de reprodução e mostra até ${maxPerPause} perguntas cadastradas até aquele ponto que o aluno ainda não respondeu. Sem perguntas, o vídeo não pausa.`}
-        action={<div className="flex gap-2"><Button size="sm" variant="secondary" onClick={() => setImportOpen(true)}><Upload className="size-4" /> Importar</Button><Button size="sm" onClick={() => open("new")}><Plus className="size-4" /> Nova pergunta</Button></div>} />
+        action={<div className="flex flex-wrap gap-2">{drafts > 0 && <Button size="sm" variant="secondary" onClick={publishDrafts}><Send className="size-4" /> Publicar rascunhos ({drafts})</Button>}<Button size="sm" variant="secondary" onClick={() => setAiOpen(true)}><Sparkles className="size-4" /> Gerar com IA</Button><Button size="sm" variant="secondary" onClick={() => setImportOpen(true)}><Upload className="size-4" /> Importar</Button><Button size="sm" onClick={() => open("new")}><Plus className="size-4" /> Nova pergunta</Button></div>} />
 
       {questions.length === 0 ? (
         <p className="rounded-xl border border-dashed border-line p-4 text-sm text-muted">Nenhuma pergunta ainda. Este vídeo toca sem pausas até você cadastrar perguntas.</p>
@@ -172,7 +205,7 @@ export function QuestionManager({ videoId, questions, cues, intervalSeconds, max
                     <div className="flex shrink-0 items-center gap-1">
                       <Badge tone="primary">{SKILL_LABELS[q.skill]}</Badge>
                       {q.cefr_level && <Badge>{q.cefr_level}</Badge>}
-                      {!q.is_active && <Badge tone="warning">Inativa</Badge>}
+                      {!q.is_active && <Badge tone="warning">Rascunho</Badge>}
                       <Button size="sm" variant="ghost" aria-label="Editar" onClick={() => open(q)}><Pencil className="size-4" /></Button>
                       <Button size="sm" variant="ghost" aria-label="Excluir" onClick={() => remove(q)}><Trash2 className="size-4" /></Button>
                     </div>
@@ -235,12 +268,30 @@ export function QuestionManager({ videoId, questions, cues, intervalSeconds, max
             <Field label="Exemplo em inglês (opcional)" htmlFor="q-exen"><Input id="q-exen" value={form.ex_en} onChange={(e) => setForm({ ...form, ex_en: e.target.value })} /></Field>
             <Field label="Tradução do exemplo" htmlFor="q-expt"><Input id="q-expt" value={form.ex_pt} onChange={(e) => setForm({ ...form, ex_pt: e.target.value })} /></Field>
           </div>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-[#3a5bdc]" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} /> Ativa (aparece para os alunos)</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-[#3a5bdc]" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} /> Publicada (aparece para os alunos). Desmarcada = rascunho.</label>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancelar</Button>
             <Button type="submit" loading={busy}>Salvar pergunta</Button>
           </div>
         </form>
+      </Modal>
+
+      <Modal open={aiOpen} onClose={() => !aiBusy && setAiOpen(false)} title="Gerar perguntas com IA">
+        {!aiEnabled ? (
+          <p className="text-sm text-muted">A IA ainda não está ligada. Coloque a chave <code>ANTHROPIC_API_KEY</code> nas variáveis de ambiente da Vercel e faça um novo deploy (veja o README, seção &ldquo;Perguntas com IA&rdquo;).</p>
+        ) : !cues.length ? (
+          <p className="text-sm text-muted">Este vídeo ainda não tem legenda em inglês. Envie a legenda (mais abaixo) e depois gere as perguntas.</p>
+        ) : (
+          <div className="space-y-4">
+            <p className="text-sm text-muted">A IA lê a legenda em inglês e cria perguntas nos momentos certos, no nível do vídeo, com explicação em português. Elas entram como <strong>rascunho</strong>: revise, edite o que quiser e clique em <strong>Publicar rascunhos</strong>. Perguntas já cadastradas não são apagadas nem repetidas.</p>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-[#3a5bdc]" checked={aiGlossary} onChange={(e) => setAiGlossary(e.target.checked)} /> Sugerir também termos para o glossário (entram direto, dá para apagar depois)</label>
+            {aiBusy && <p className="rounded-xl bg-surface-2 p-3 text-sm">Gerando… em filmes longos isso pode levar de 1 a 4 minutos. Não feche a página.</p>}
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setAiOpen(false)} disabled={aiBusy}>Cancelar</Button>
+              <Button onClick={generate} loading={aiBusy}><Sparkles className="size-4" /> Gerar perguntas</Button>
+            </div>
+          </div>
+        )}
       </Modal>
 
       <Modal open={importOpen} onClose={() => setImportOpen(false)} title="Importar perguntas (JSON)" className="sm:max-w-2xl">

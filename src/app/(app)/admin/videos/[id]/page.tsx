@@ -5,6 +5,7 @@ import { SubtitleManager } from "@/components/admin/subtitle-manager";
 import { QuestionManager, type AdminQuestion } from "@/components/admin/question-manager";
 import { GlossaryManager, type AdminTerm } from "@/components/admin/glossary-manager";
 import { getSetting } from "@/server/plans";
+import { aiConfigured } from "@/server/ai/question-generator";
 import { SeriesEpisodesAdmin, type AdminEpisode } from "@/components/admin/series-episodes-admin";
 import type { Cue } from "@/lib/vtt";
 
@@ -36,7 +37,7 @@ export default async function EditVideo({ params }: PageProps<"/admin/videos/[id
       {video.kind === "series" && <SeriesEpisodesAdmin seriesId={id} episodes={episodes} />}
       <VideoForm categories={cats ?? []} series={series ?? []} initial={{ ...video, ...(ep ?? {}) }} />
       {video.kind !== "series" && <>
-      <QuestionManager videoId={id} cues={cues} intervalSeconds={Number(interval) || 600} maxPerPause={perPause.max}
+      <QuestionManager videoId={id} cues={cues} intervalSeconds={Number(interval) || 600} maxPerPause={perPause.max} aiEnabled={aiConfigured()}
         questions={(questions ?? []).map((q) => ({ ...q, time_seconds: Number(q.time_seconds) })) as AdminQuestion[]} />
       <GlossaryManager videoId={id} terms={(glossary ?? []) as AdminTerm[]} subtitleText={cues.map((c) => c.t).join(" ")} />
       <SubtitleManager videoId={id} subtitles={subs ?? []} />
