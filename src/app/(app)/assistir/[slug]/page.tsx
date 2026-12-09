@@ -19,10 +19,11 @@ export default async function WatchPage({ params, searchParams }: PageProps<"/as
     <WatchExperience
       startFromBeginning={sp.t === "0"}
       defaultSubtitles={pref}
+      isAdmin={profile.is_admin}
       video={{
         id: v.id, slug: v.slug, title: v.title, video_url: v.video_url, video_url_fallback: v.video_url_fallback,
         duration_seconds: v.duration_seconds, cover_url: v.cover_url, subtitleLanguages: v.subtitles.map((s) => s.language),
-        license: v.license, source_name: v.source_name, glossary: v.glossary,
+        license: v.license, source_name: v.source_name, glossary: v.glossary, questionCount: v.questionCount,
         back: v.seriesInfo ? { href: `/catalogo/${v.seriesInfo.slug}`, label: `${v.seriesInfo.title} · T${v.seriesInfo.season}:E${v.seriesInfo.episode_number} ${v.title}` } : undefined,
       }}
     />
