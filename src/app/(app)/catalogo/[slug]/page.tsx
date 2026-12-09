@@ -1,3 +1,4 @@
+import { requirePaidPage } from "@/server/access";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Play, Lock, Subtitles, Volume2, Clock, Scale, ExternalLink, RotateCcw } from "lucide-react";
@@ -18,6 +19,7 @@ export default async function VideoDetails({ params }: PageProps<"/catalogo/[slu
   const { slug } = await params;
   const user = await getUser();
   if (!user) redirect("/entrar");
+  await requirePaidPage(user.id);
   const [, v] = await Promise.all([requirePageUser(), getVideoBySlug(user.id, slug)]);
   if (!v) notFound();
   const isSeries = v.kind === "series";

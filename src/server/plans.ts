@@ -38,7 +38,7 @@ function loadPlanDef(planId: string, fresh = false): Promise<PlanDef> {
     db.from("usage_limits").select("metric,daily_limit").eq("plan_id", planId),
   ]).then(([{ data: plan }, { data: limits }]) => ({
     id: plan?.id ?? "free",
-    name: plan?.name ?? "Gratuito",
+    name: plan?.name ?? "Sem assinatura",
     features: (plan?.features as Record<string, boolean>) ?? {},
     catalog_limit: plan?.catalog_limit ?? null,
     limits: Object.fromEntries((limits ?? []).map((l) => [l.metric, l.daily_limit])),
@@ -51,7 +51,7 @@ function loadPlanDef(planId: string, fresh = false): Promise<PlanDef> {
 /** Plano efetivo do usuário. As definições de plano vêm do cache; só a assinatura é lida a cada vez. */
 export const getUserPlan = cache(async (userId: string, fresh = false): Promise<PlanInfo> => {
   const db = createAdminClient();
-  // Busca a assinatura e, em paralelo, já aquece o plano gratuito (o caso mais comum).
+  // Busca a assinatura e, em paralelo, já aquece o estado "sem assinatura".
   const freeDef = loadPlanDef("free", fresh);
   const { data: sub } = await db.from("subscriptions").select("plan_id,status,current_period_end").eq("user_id", userId).maybeSingle();
   const active = sub && ["active", "trialing"].includes(sub.status) && (!sub.current_period_end || new Date(sub.current_period_end) > new Date());

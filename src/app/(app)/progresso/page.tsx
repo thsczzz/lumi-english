@@ -1,3 +1,4 @@
+import { requirePaidPage } from "@/server/access";
 import Link from "next/link";
 import { requirePageUser, requireUserId } from "@/server/auth";
 import { createAdminClient } from "@/server/supabase/server";
@@ -19,6 +20,7 @@ export const metadata = { title: "Progresso" };
 
 export default async function ProgressPage() {
   const uid = await requireUserId();
+  await requirePaidPage(uid);
   const profileP = requirePageUser().then((r) => r.profile);
   const db = createAdminClient();
   const [profile, stats, d, plan, { data: activities }, { data: history }, { data: levels }] = await Promise.all([

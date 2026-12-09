@@ -67,7 +67,7 @@ export function SignUpForm() {
       <Field label="Senha" htmlFor="password" error={state?.fieldErrors?.password} hint="Mínimo de 8 caracteres, com letras e números.">
         <PasswordInput id="password" name="password" autoComplete="new-password" error={state?.fieldErrors?.password} />
       </Field>
-      <Button type="submit" loading={pending} className="w-full">Criar conta grátis</Button>
+      <Button type="submit" loading={pending} className="w-full">Criar conta</Button>
       <p className="text-center text-xs text-subtle">Ao criar a conta você concorda com o uso dos seus dados para acompanhar seu aprendizado.</p>
     </form>
   );

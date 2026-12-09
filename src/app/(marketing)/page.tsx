@@ -75,7 +75,7 @@ export default async function Landing() {
             </h1>
             <p className="mt-5 max-w-xl text-lg text-muted">{brand.tagline} As palavras difíceis vêm explicadas na própria legenda.</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <ButtonLink href={user ? "/dashboard" : "/cadastro"} size="lg">{user ? "Continuar aprendendo" : "Começar grátis"}</ButtonLink>
+              <ButtonLink href={user ? "/dashboard" : "/cadastro"} size="lg">{user ? "Continuar aprendendo" : "Começar agora"}</ButtonLink>
               <ButtonLink href="#como-funciona" variant="secondary" size="lg">Como funciona</ButtonLink>
             </div>
             <p className="mt-4 text-sm text-subtle">Teste de nível gratuito · do A1 ao C2</p>
@@ -135,7 +135,7 @@ export default async function Landing() {
               <h2 className="font-display text-3xl md:text-4xl">Pronto para o primeiro episódio?</h2>
               <p className="mt-2 text-white/80">Crie sua conta, descubra seu nível em 4 minutos e comece a assistir.</p>
             </div>
-            <ButtonLink href={user ? "/dashboard" : "/cadastro"} size="lg" variant="secondary" className="shrink-0">{user ? "Ir para o app" : "Criar conta grátis"}</ButtonLink>
+            <ButtonLink href={user ? "/dashboard" : "/cadastro"} size="lg" variant="secondary" className="shrink-0">{user ? "Ir para o app" : "Criar minha conta"}</ButtonLink>
           </div>
         </section>
       </main>

@@ -1,3 +1,4 @@
+import { requirePaidPage } from "@/server/access";
 import { requireUserId } from "@/server/auth";
 import { createAdminClient } from "@/server/supabase/server";
 import { Review } from "./review";
@@ -6,6 +7,7 @@ export const metadata = { title: "Revisão" };
 
 export default async function ReviewPage() {
   const uid = await requireUserId();
+  await requirePaidPage(uid);
   const db = createAdminClient();
   const [{ data: due }, { count: total }, { data: upcoming }] = await Promise.all([
     db.from("saved_vocabulary").select("id,term,translation,context_meaning,example_en,example_pt,pronunciation,interval_days").eq("user_id", uid).lte("due_at", new Date().toISOString()).order("due_at").limit(50),

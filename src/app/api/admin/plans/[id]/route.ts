@@ -10,6 +10,7 @@ const Body = z.object({
   features: z.record(z.string(), z.boolean()),
   is_active: z.boolean(),
   catalog_limit: z.number().int().min(0).max(100000).nullable(),
+  checkout_url: z.url().startsWith("https://").max(300).nullable().optional(),
   limits: z.record(z.enum(["activities"]), z.number().int().min(0).max(100000).nullable()),
 });
 

@@ -1,19 +1,32 @@
-# Integração de pagamentos (planejada)
+# Pagamentos (Cakto)
 
-Hoje o app **não cobra**. A estrutura já existe para receber um gateway sem mudar o restante do código:
+Não existe mais plano gratuito. Só usa o app quem tem assinatura ativa (ou é administrador).
 
-- `plans` (preço, recursos) e `usage_limits` (limites diários), editáveis no painel.
-- `subscriptions` (uma por usuário): `plan_id`, `status` (`active`, `trialing`, `past_due`, `canceled`), `provider`, `provider_reference`, `current_period_end`.
-- `getUserPlan()` em `src/server/plans.ts` decide o plano efetivo: assinatura ativa e não vencida, senão Gratuito.
-- `POST /api/billing/checkout` hoje responde 501 ("pagamento ainda não configurado").
+| Plano | Preço | O que tem | Checkout (produto "APP ENG" na Cakto) |
+|---|---|---|---|
+| Premium | R$ 29,90/mês | 15 atividades/dia, catálogo (sem títulos exclusivos), glossário, revisão, estatísticas completas, progresso | Oferta "APP ENG": https://pay.cakto.com.br/33gc4sm_1439652 |
+| Max | R$ 39,90/mês | Tudo do Premium + atividades sem limite + títulos exclusivos | Oferta "APP ENG Max": https://pay.cakto.com.br/xiafcps |
 
-## Passos para ativar (ex.: Stripe ou Mercado Pago)
+- `plans.checkout_url` guarda o link de cada plano (editável em Admin > Planos). Preço e limites também.
+- "free" existe só como estado interno "sem assinatura": não aparece à venda e não dá acesso.
+- Quem não assinou é mandado para `/planos` (páginas) ou recebe 402 `subscription_required` (API).
 
-1. Criar a conta no gateway e o produto/preço mensal (R$ 29,90 ou o valor definido no painel).
-2. Variáveis novas: `PAYMENT_PROVIDER`, `PAYMENT_SECRET_KEY`, `PAYMENT_WEBHOOK_SECRET` (somente no servidor).
-3. Em `/api/billing/checkout`: criar a sessão de checkout no gateway com `client_reference_id = user.id` e devolver a URL.
-4. Criar `/api/billing/webhook`: validar a assinatura do webhook, e em pagamento aprovado/renovado/cancelado fazer `upsert` em `subscriptions` (`provider`, `provider_reference`, `status`, `current_period_end`). Tratar eventos repetidos de forma idempotente pelo id do evento.
-5. Página "Gerenciar assinatura" (portal do cliente do gateway) para cancelar ou trocar cartão.
-6. Nota fiscal e termos de uso/privacidade antes de cobrar.
+## Como o pagamento libera o acesso
 
-O app nunca deve receber nem guardar dados de cartão: o checkout acontece na página do gateway.
+1. O botão "Assinar" chama `POST /api/billing/checkout` com `{ plan }`, que devolve o link da Cakto com `?callback=<id do usuário assinado>`.
+2. Depois do pagamento, a Cakto chama o webhook `POST /api/billing/cakto`.
+3. O webhook confere a assinatura (`X-Cakto-Signature`, HMAC-SHA256 com o segredo do webhook; ou o campo `secret` do corpo), acha o usuário pelo `callback` (ou pelo e-mail da compra), descobre o plano pela oferta e grava em `subscriptions`.
+   - `purchase_approved`, `subscription_created`, `subscription_renewed`, `subscription_late_recovered`, `subscription_resumed`: libera o plano por 33 dias (1 mês + folga).
+   - `refund`, `chargeback`: tira o acesso na hora.
+   - `subscription_canceled` e atrasos: nada muda; o acesso acaba sozinho no fim do período pago.
+   - Renovação de um Premium enquanto o Max está ativo não rebaixa o usuário.
+4. Todo evento fica salvo em `billing_events` (histórico e idempotência).
+
+## Configuração (uma vez)
+
+1. **Supabase**: rode a migração `supabase/migrations/20261209000001_cakto_billing.sql` (SQL Editor ou `npx supabase db push`).
+2. **Cakto > Integrações > Webhooks > Adicionar**: URL `https://<seu site>/api/billing/cakto`, produto "APP ENG", eventos: compra aprovada, assinatura criada, renovada, atraso recuperado, retomada, reembolso e chargeback. Copie o **segredo** que a Cakto mostra.
+3. **Vercel > Settings > Environment Variables**: `CAKTO_WEBHOOK_SECRET` = o segredo copiado. Faça um novo deploy.
+4. (Opcional) Na Cakto, página de obrigado/redirecionamento após a compra: `https://<seu site>/planos?pago=1` (a página espera a confirmação e atualiza sozinha).
+
+O app nunca recebe nem guarda dados de cartão: o checkout acontece na página da Cakto.
