@@ -9,6 +9,7 @@ import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { CEFR_LEVELS } from "@/lib/cefr";
 import { KIND_LABELS } from "@/lib/format";
+import { parseVideoSource, sourcePlatformLabel, youtubeThumbnail } from "@/lib/video-source";
 
 type Opt = { id: string; title?: string; name?: string };
 type Form = Record<string, string | boolean>;
@@ -86,6 +87,11 @@ export function VideoForm({ initial, categories, series }: { initial?: Record<st
     </label>
   );
 
+  const embedSource = (() => { const s = text("video_url") ? parseVideoSource(text("video_url")) : null; return s && s.kind !== "file" ? s : null; })();
+  const mediaHint = embedSource
+    ? `Vídeo do ${sourcePlatformLabel(embedSource)}: toca no player oficial, com as legendas e perguntas do Lumi embaixo. Use só vídeos do canal oficial do dono e que permitem incorporação.${embedSource.kind === "youtube" && !text("cover_url") ? " A capa do YouTube será usada se você não informar outra." : ""}`
+    : "Ex.: https://www.youtube.com/watch?v=... ou https://vimeo.com/123456 ou um link direto .webm/.mp4.";
+
   return (
     <form onSubmit={save} className="space-y-6">
       <Card className="p-5">
@@ -140,14 +146,14 @@ export function VideoForm({ initial, categories, series }: { initial?: Record<st
       </Card>
 
       <Card className="p-5">
-        <CardHeader className="mb-4 p-0" title="Mídia" subtitle="URLs públicas diretas do arquivo (WebM/MP4). O vídeo não é copiado para os nossos servidores." />
+        <CardHeader className="mb-4 p-0" title="Mídia" subtitle="Link do YouTube ou do Vimeo, ou URL pública direta do arquivo (WebM/MP4). O vídeo não é copiado para os nossos servidores." />
         <div className="grid gap-4 md:grid-cols-2">
-          {input("video_url", "URL do vídeo (principal)", { type: "url" })}
-          {input("video_url_fallback", "URL alternativa (MP4/MOV)", { type: "url" }, "Usada por navegadores que não tocam WebM (ex.: Safari antigo).")}
+          {input("video_url", "URL do vídeo (YouTube, Vimeo ou arquivo)", { type: "url" }, mediaHint)}
+          {!embedSource && input("video_url_fallback", "URL alternativa (MP4/MOV)", { type: "url" }, "Usada por navegadores que não tocam WebM (ex.: Safari antigo).")}
           {input("cover_url", "URL da capa", { type: "url" })}
-          {text("cover_url") && (
+          {(text("cover_url") || embedSource?.kind === "youtube") && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={text("cover_url")} alt="Pré-visualização da capa" className="h-28 rounded-xl object-cover" />
+            <img src={text("cover_url") || (embedSource?.kind === "youtube" ? youtubeThumbnail(embedSource.id) : "")} alt="Pré-visualização da capa" className="h-28 rounded-xl object-cover" />
           )}
         </div>
       </Card>

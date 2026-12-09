@@ -288,5 +288,160 @@
       }
     ],
     "is_premium": true
+  },
+  {
+    "slug": "sprite-fright",
+    "title": "Sprite Fright",
+    "commons_file": "Sprite Fright - Blender Open Movie-full movie.webm",
+    "description": "Um grupo de adolescentes vai acampar na floresta e descobre que as criaturinhas fofas do lugar não são nada amigáveis. Comédia de terror com gírias e falas rápidas do inglês britânico.",
+    "kind": "short",
+    "category": "comedia",
+    "cefr_level": "B1",
+    "difficulty": 3,
+    "duration_seconds": 630,
+    "release_year": 2021,
+    "video_url": "https://www.youtube.com/watch?v=_cMxraX_5RE",
+    "video_url_fallback": null,
+    "cover_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Sprite_Fright_-_Blender_Open_Movie-full_movie.webm/960px-Sprite_Fright_-_Blender_Open_Movie-full_movie.webm.jpg",
+    "source_name": "YouTube · Blender Studio (canal oficial)",
+    "source_url": "https://www.youtube.com/watch?v=_cMxraX_5RE",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "(CC) Blender Foundation | studio.blender.org",
+    "subtitles": [
+      {
+        "language": "en",
+        "label": "English",
+        "url": "https://commons.wikimedia.org/w/api.php?action=timedtext&title=File%3ASprite%20Fright%20-%20Blender%20Open%20Movie-full%20movie.webm&lang=en&trackformat=vtt&origin=%2A"
+      },
+      {
+        "language": "pt",
+        "label": "Português",
+        "url": "https://commons.wikimedia.org/w/api.php?action=timedtext&title=File%3ASprite%20Fright%20-%20Blender%20Open%20Movie-full%20movie.webm&lang=pt&trackformat=vtt&origin=%2A"
+      }
+    ],
+    "is_premium": false,
+    "authorization_notes": "Embed do YouTube, canal oficial Blender Studio (incorporação permitida, verificado em 2026-12-09). Filme sob CC BY 4.0. Legendas do Wikimedia Commons (mesma duração do vídeo do YouTube: 630 s)."
+  },
+  {
+    "slug": "cosmos-laundromat",
+    "title": "Cosmos Laundromat",
+    "commons_file": "Cosmos Laundromat - First Cycle - Official Blender Foundation release.webm",
+    "description": "Uma ovelha cansada da vida encontra um vendedor misterioso que oferece outras vidas possíveis. Diálogos curtos e marcantes, bons para treinar entonação.",
+    "kind": "short",
+    "category": "animacao",
+    "cefr_level": "B1",
+    "difficulty": 3,
+    "duration_seconds": 731,
+    "release_year": 2015,
+    "video_url": "https://www.youtube.com/watch?v=wgcfwWw7Mj4",
+    "video_url_fallback": null,
+    "cover_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Cosmos_Laundromat_-_First_Cycle_-_Official_Blender_Foundation_release.webm/960px-Cosmos_Laundromat_-_First_Cycle_-_Official_Blender_Foundation_release.webm.jpg",
+    "source_name": "YouTube · Blender Studio (canal oficial)",
+    "source_url": "https://www.youtube.com/watch?v=wgcfwWw7Mj4",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "attribution": "(CC) Blender Foundation | gooseberry.blender.org",
+    "subtitles": [
+      {
+        "language": "en",
+        "label": "English",
+        "url": "https://commons.wikimedia.org/w/api.php?action=timedtext&title=File%3ACosmos%20Laundromat%20-%20First%20Cycle%20-%20Official%20Blender%20Foundation%20release.webm&lang=en&trackformat=vtt&origin=%2A"
+      },
+      {
+        "language": "pt",
+        "label": "Português",
+        "url": "https://commons.wikimedia.org/w/api.php?action=timedtext&title=File%3ACosmos%20Laundromat%20-%20First%20Cycle%20-%20Official%20Blender%20Foundation%20release.webm&lang=pt-br&trackformat=vtt&origin=%2A"
+      }
+    ],
+    "is_premium": false,
+    "authorization_notes": "Embed do YouTube, canal oficial Blender Studio (incorporação permitida, verificado em 2026-12-09). Filme sob CC BY-SA 3.0 (licença na página do Commons). Legendas do Wikimedia Commons (vídeo do YouTube com 731 s, arquivo do Commons com 730,6 s)."
+  },
+  {
+    "slug": "charge",
+    "title": "Charge",
+    "commons_file": "Charge - Blender Open Movie-full movie.webm",
+    "description": "Num mundo sem energia, uma senhora idosa enfrenta um robô para conseguir uma última carga. Curtinho, com poucas falas: ótimo para começar.",
+    "kind": "short",
+    "category": "acao",
+    "cefr_level": "A2",
+    "difficulty": 2,
+    "duration_seconds": 263,
+    "release_year": 2022,
+    "video_url": "https://www.youtube.com/watch?v=UXqq0ZvbOnk",
+    "video_url_fallback": null,
+    "cover_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Charge_-_Blender_Open_Movie-full_movie.webm/960px-Charge_-_Blender_Open_Movie-full_movie.webm.jpg",
+    "source_name": "YouTube · Blender Studio (canal oficial)",
+    "source_url": "https://www.youtube.com/watch?v=UXqq0ZvbOnk",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "(CC) Blender Foundation | studio.blender.org",
+    "subtitles": [
+      {
+        "language": "en",
+        "label": "English",
+        "url": "https://commons.wikimedia.org/w/api.php?action=timedtext&title=File%3ACharge%20-%20Blender%20Open%20Movie-full%20movie.webm&lang=en&trackformat=vtt&origin=%2A"
+      }
+    ],
+    "is_premium": false,
+    "authorization_notes": "Embed do YouTube, canal oficial Blender Studio (incorporação permitida, verificado em 2026-12-09). Filme sob CC BY 4.0. Legendas do Wikimedia Commons (mesma duração do vídeo do YouTube: 263 s)."
+  },
+  {
+    "slug": "his-girl-friday",
+    "title": "His Girl Friday (Jejum de Amor)",
+    "commons_file": "His Girl Friday (1940).webm",
+    "description": "Um editor de jornal tenta reconquistar a ex-mulher, sua melhor repórter, no meio de uma grande notícia. Um dos diálogos mais rápidos do cinema: desafio para quem já está avançado.",
+    "kind": "movie",
+    "category": "comedia",
+    "cefr_level": "C1",
+    "difficulty": 5,
+    "duration_seconds": 5518,
+    "release_year": 1940,
+    "video_url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/fb/His_Girl_Friday_%281940%29.webm/His_Girl_Friday_%281940%29.webm.480p.vp9.webm",
+    "video_url_fallback": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/fb/His_Girl_Friday_%281940%29.webm/His_Girl_Friday_%281940%29.webm.360p.mpeg4.mov",
+    "cover_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/His_Girl_Friday_%281940%29.webm/960px-His_Girl_Friday_%281940%29.webm.jpg",
+    "source_name": "Wikimedia Commons",
+    "source_url": "https://commons.wikimedia.org/wiki/File:His_Girl_Friday_(1940).webm",
+    "license": "Domínio público",
+    "license_url": "https://commons.wikimedia.org/wiki/File:His_Girl_Friday_(1940).webm",
+    "attribution": "Howard Hawks / Columbia Pictures (1940)",
+    "subtitles": [
+      {
+        "language": "en",
+        "label": "English",
+        "url": "https://commons.wikimedia.org/w/api.php?action=timedtext&title=File%3AHis%20Girl%20Friday%20%281940%29.webm&lang=en&trackformat=vtt&origin=%2A"
+      }
+    ],
+    "is_premium": true,
+    "authorization_notes": "Domínio público nos EUA (registro de direitos não renovado) e no Brasil (Lei 9.610, art. 44: obra audiovisual de 1940, mais de 70 anos). Verificado na página do Commons em 2026-12-09."
+  },
+  {
+    "slug": "a-star-is-born-1937",
+    "title": "A Star Is Born (Nasce uma Estrela, 1937)",
+    "commons_file": "A Star Is Born (1937).webm",
+    "description": "Uma jovem do interior chega a Hollywood sonhando em ser atriz e se apaixona por um astro em decadência. Inglês claro e expressivo, com muito vocabulário do dia a dia.",
+    "kind": "movie",
+    "category": "drama",
+    "cefr_level": "B2",
+    "difficulty": 4,
+    "duration_seconds": 6661,
+    "release_year": 1937,
+    "video_url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/be/A_Star_Is_Born_%281937%29.webm/A_Star_Is_Born_%281937%29.webm.480p.vp9.webm",
+    "video_url_fallback": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/be/A_Star_Is_Born_%281937%29.webm/A_Star_Is_Born_%281937%29.webm.360p.mpeg4.mov",
+    "cover_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/A_Star_Is_Born_%281937%29.webm/960px-A_Star_Is_Born_%281937%29.webm.jpg",
+    "source_name": "Wikimedia Commons",
+    "source_url": "https://commons.wikimedia.org/wiki/File:A_Star_Is_Born_(1937).webm",
+    "license": "Domínio público",
+    "license_url": "https://commons.wikimedia.org/wiki/File:A_Star_Is_Born_(1937).webm",
+    "attribution": "William A. Wellman / Selznick International Pictures (1937)",
+    "subtitles": [
+      {
+        "language": "en",
+        "label": "English",
+        "url": "https://commons.wikimedia.org/w/api.php?action=timedtext&title=File%3AA%20Star%20Is%20Born%20%281937%29.webm&lang=en&trackformat=vtt&origin=%2A"
+      }
+    ],
+    "is_premium": true,
+    "authorization_notes": "Domínio público nos EUA (registro de direitos não renovado) e no Brasil (Lei 9.610, art. 44: obra audiovisual de 1937, mais de 70 anos). Verificado na página do Commons em 2026-12-09."
   }
 ]
