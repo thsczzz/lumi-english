@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createClient } from "@/server/supabase/server";
 import { env } from "@/server/env";
 import { rateLimit } from "@/server/security/rate-limit";
+import { track } from "@/server/launch";
 
 export type AuthState = { error?: string; fieldErrors?: Record<string, string>; success?: string } | undefined;
 
@@ -45,6 +46,7 @@ export async function signUp(_: AuthState, form: FormData): Promise<AuthState> {
     options: { data: { full_name: parsed.data.name }, emailRedirectTo: `${env.siteUrl}/auth/callback?next=/onboarding` },
   });
   if (error) return { error: translateAuthError(error.message) };
+  if (data.user) await track("signup", { userId: data.user.id });
   if (!data.session) return { success: "Conta criada! Enviamos um link de confirmação para o seu e-mail." };
   redirect("/onboarding");
 }

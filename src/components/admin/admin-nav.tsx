@@ -7,6 +7,7 @@ const items = [
   { href: "/admin", label: "Visão geral" },
   { href: "/admin/videos", label: "Conteúdos" },
   { href: "/admin/categorias", label: "Categorias" },
+  { href: "/admin/lancamento", label: "Lançamento" },
   { href: "/admin/usuarios", label: "Usuários" },
   { href: "/admin/planos", label: "Planos e configurações" },
 ];
