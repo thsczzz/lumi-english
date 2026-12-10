@@ -1,4 +1,5 @@
 import "server-only";
+import { parseVideoSource, youtubeThumbnail } from "@/lib/video-source";
 import { z } from "zod";
 import { createAdminClient } from "./supabase/server";
 import { HttpError } from "./http";
@@ -43,6 +44,10 @@ export async function upsertVideo(input: VideoInput, id?: string) {
   }
   const db = createAdminClient();
   const { series_id, season, episode_number, ...row } = input;
+  // Vídeo do YouTube sem capa: usa a miniatura pública do próprio YouTube.
+  const src = row.video_url ? parseVideoSource(row.video_url) : null;
+  if (src?.kind === "youtube" && !row.cover_url) row.cover_url = youtubeThumbnail(src.id);
+  if (src && src.kind !== "file") row.video_url_fallback = null;
   const q = id ? db.from("videos").update(row).eq("id", id).select("id").single() : db.from("videos").insert(row).select("id").single();
   const { data, error } = await q;
   if (error) {

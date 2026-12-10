@@ -1,8 +1,9 @@
 /**
  * Importa o catálogo de demonstração (data/catalog.json) para o Supabase.
  *
- * Todos os itens são do Wikimedia Commons, com licença aberta (CC BY) ou em domínio público.
- * Os vídeos NÃO são copiados: guardamos apenas as URLs públicas do Commons.
+ * Todos os itens têm licença aberta (CC BY / CC BY-SA) ou estão em domínio público.
+ * Os vídeos NÃO são copiados: guardamos apenas as URLs públicas do Commons ou o link do
+ * YouTube do canal oficial (tocado pelo player incorporado do YouTube).
  * As legendas (WebVTT) são baixadas do Commons e salvas no banco como texto + falas com tempo.
  *
  * Uso:  npm run catalog:import            (usa .env.local)
@@ -25,6 +26,8 @@ type Item = {
   video_url: string; video_url_fallback: string | null; cover_url: string;
   source_name: string; source_url: string; license: string; license_url: string; attribution: string;
   subtitles: { language: string; label: string; url: string }[]; is_premium: boolean;
+  /** Nota interna sobre a licença/autorização (ex.: embed do YouTube de canal oficial). */
+  authorization_notes?: string;
 };
 
 function loadEnv() {
@@ -83,7 +86,7 @@ async function main() {
       cover_url: item.cover_url, video_url: item.video_url, video_url_fallback: item.video_url_fallback,
       audio_language: "en", source_name: item.source_name, source_url: item.source_url,
       license: item.license, license_url: item.license_url, attribution: item.attribution,
-      authorization_notes: `Arquivo "${item.commons_file}" no Wikimedia Commons. Licença verificada na página do arquivo em 2026-12-07.`,
+      authorization_notes: item.authorization_notes ?? `Arquivo "${item.commons_file}" no Wikimedia Commons. Licença verificada na página do arquivo em 2026-12-07.`,
       is_demo: true, is_premium: item.is_premium,
       // Sem legenda em inglês não há perguntas: o conteúdo fica como rascunho até alguém subir a legenda.
       is_published: hasEnglish,
