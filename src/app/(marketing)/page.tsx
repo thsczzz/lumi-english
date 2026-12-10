@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Subtitles, BookMarked, Flame, ShieldCheck, Volume2, Pause, Languages, BadgeCheck, Wallet, Tv, Check, Crown } from "lucide-react";
+import { Subtitles, BookMarked, Flame, ShieldCheck, Volume2, Pause, Languages, BadgeCheck, Wallet, Tv, Crown } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { ButtonLink } from "@/components/ui/button";
@@ -10,7 +10,6 @@ import { createAdminClient } from "@/server/supabase/server";
 import { getLaunchState } from "@/server/launch";
 import { brl } from "@/lib/launch";
 import { VisitTracker } from "@/components/marketing/visit-tracker";
-import { WaitlistForm } from "@/components/marketing/waitlist-form";
 
 /** Moldura de player com uma fala real de Tears of Steel e o cartão do glossário aberto. */
 function PlayerScene() {
@@ -82,7 +81,7 @@ export default async function Landing() {
         <Logo />
         <nav className="flex items-center gap-2">
           <a href="#planos" className="hidden px-3 text-sm font-medium text-muted hover:text-ink sm:block">Planos</a>
-          <a href="#extensao" className="hidden px-3 text-sm font-medium text-muted hover:text-ink sm:block">Extensão</a>
+          <a href="#como-funciona" className="hidden px-3 text-sm font-medium text-muted hover:text-ink sm:block">Como funciona</a>
           <ThemeToggle />
           {user ? (
             <ButtonLink href="/dashboard" size="sm">Ir para o app</ButtonLink>
@@ -107,35 +106,16 @@ export default async function Landing() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <ButtonLink href={user ? "/dashboard" : "/cadastro"} size="lg">{user ? "Continuar aprendendo" : "Começar agora"}</ButtonLink>
-              <ButtonLink href="#extensao" variant="secondary" size="lg"><Tv className="h-5 w-5" /> Extensão para Netflix</ButtonLink>
+              <ButtonLink href="#como-funciona" variant="secondary" size="lg"><Tv className="h-5 w-5" /> Como funciona</ButtonLink>
             </div>
             <p className="mt-4 text-sm text-subtle">Teste de nível grátis · do A1 ao C2 · Pix ou cartão</p>
           </div>
           <PlayerScene />
         </section>
 
-        <section id="extensao" className="scroll-mt-4 bg-night text-white">
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 md:grid-cols-[1fr_1fr]">
-            <div>
-              <span className="inline-block rounded-md bg-marker px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-night">Em breve</span>
-              <h2 className="mt-4 font-display text-3xl md:text-[2.6rem] md:leading-[1.1]">O Lumi dentro da Netflix e do Prime Video</h2>
-              <p className="mt-4 text-lg text-white/75">
-                Uma extensão para o Chrome que coloca o glossário em português, as perguntas e a revisão na série que você já está vendo. Sem trocar de app, sem catálogo limitado.
-              </p>
-              <ul className="mt-6 space-y-2.5 text-white/85">
-                {["Toque numa palavra da legenda e veja a explicação em português", "Salve palavras e revise depois no Lumi", "Pausas opcionais com perguntas sobre a cena"].map((t) => (
-                  <li key={t} className="flex items-start gap-2"><Check className="mt-1 h-4 w-4 shrink-0 text-marker" /> {t}</li>
-                ))}
-              </ul>
-              <p className="mt-6 text-sm text-white/55">Entre na lista: quem se cadastra agora testa antes de todo mundo.</p>
-            </div>
-            <WaitlistForm defaultEmail={user?.email} />
-          </div>
-        </section>
-
         <section id="como-funciona" className="mx-auto max-w-6xl px-5 py-20">
           <h2 className="font-display text-3xl md:text-4xl">Dez minutos de filme, uma pausa para praticar</h2>
-          <p className="mt-3 max-w-2xl text-muted">Enquanto a extensão não sai, você já pode aprender com os filmes e séries do catálogo do Lumi.</p>
+          <p className="mt-3 max-w-2xl text-muted">Filmes, séries e vídeos do catálogo do Lumi, com legenda em inglês e português.</p>
           <ol className="mt-10 grid gap-8 md:grid-cols-3">
             {[
               ["Faça o teste de nível", "Em 4 minutos o Lumi descobre seu nível e sugere por onde começar."],
@@ -226,7 +206,7 @@ export default async function Landing() {
       </main>
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-8 text-sm text-subtle md:flex-row md:items-center md:justify-between">
-          <p className="flex items-center gap-2"><ShieldCheck className="h-4 w-4" /> Netflix e Prime Video são marcas de seus donos. O Lumi não é afiliado a eles.</p>
+          <p className="flex items-center gap-2"><ShieldCheck className="h-4 w-4" /> Os vídeos pertencem aos seus donos e são exibidos com autorização ou por fontes oficiais.</p>
           <p>© {new Date().getFullYear()} {brand.fullName} · <Link href="/entrar" className="hover:text-ink">Entrar</Link></p>
         </div>
       </footer>

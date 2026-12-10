@@ -4,7 +4,7 @@ import { createAdminClient } from "./supabase/server";
 import { log } from "./log";
 import { cleanRef, offerActive, parseOffer, spotsLeft, REF_COOKIE, VISITOR_COOKIE, type LaunchOffer } from "@/lib/launch";
 
-export type FunnelEvent = "landing_view" | "signup" | "checkout_click" | "waitlist_join";
+export type FunnelEvent = "landing_view" | "signup" | "checkout_click";
 
 /** Assinantes pagos pela Cakto (contam como vagas da oferta usadas). */
 async function spotsTaken(): Promise<number> {

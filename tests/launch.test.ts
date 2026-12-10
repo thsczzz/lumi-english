@@ -45,14 +45,13 @@ describe("funil", () => {
       { event: "landing_view", visitor: "v1", ref: "instagram", user_id: null },
       { event: "landing_view", visitor: "v1", ref: "instagram", user_id: null },
       { event: "landing_view", visitor: "v2", ref: null, user_id: null },
-      { event: "waitlist_join", visitor: "v2", ref: null, user_id: null },
       { event: "signup", visitor: "v1", ref: "instagram", user_id: "u1" },
       { event: "checkout_click", visitor: "v1", ref: "instagram", user_id: "u1" },
       { event: "checkout_click", visitor: "v1", ref: "instagram", user_id: "u1" },
     ], [{ user_id: "u1", customer_email: "a@b.com" }, { user_id: "u1", customer_email: "a@b.com" }, { user_id: null, customer_email: "x@y.com" }]);
-    expect(f).toMatchObject({ visitors: 2, waitlist: 1, signups: 1, checkout: 1, paid: 2 });
+    expect(f).toMatchObject({ visitors: 2, signups: 1, checkout: 1, paid: 2 });
     expect(f.byRef.find((r) => r.ref === "instagram")).toMatchObject({ visitors: 1, signups: 1, paid: 1 });
-    expect(f.byRef.find((r) => r.ref === "direto")).toMatchObject({ visitors: 1, waitlist: 1, paid: 1 });
+    expect(f.byRef.find((r) => r.ref === "direto")).toMatchObject({ visitors: 1, paid: 1 });
     expect(rate(1, 4)).toBe("25%");
     expect(rate(1, 0)).toBe("—");
   });
