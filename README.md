@@ -138,9 +138,20 @@ O catálogo inicial (`data/catalog.json`) tem 14 títulos, todos com legenda em 
 | Sprite Fright (2021), Charge (2022), via YouTube | Creative Commons BY 4.0 (Blender Studio) |
 | Cosmos Laundromat (2015), via YouTube | Creative Commons BY-SA 3.0 (Blender Foundation) |
 
-Todos aparecem marcados como **conteúdo demonstrativo**. Para adicionar conteúdos próprios ou licenciados: **Administração → Conteúdos → Novo conteúdo**, informe a URL direta do vídeo (MP4/WebM) **ou o link do YouTube/Vimeo** e a capa, e envie a legenda em inglês (`.vtt` ou `.srt`, ou uma URL https). O conteúdo entra no ar assim que é salvo; licença e fonte são opcionais.
+Todos aparecem marcados como **conteúdo demonstrativo**. Para adicionar conteúdos próprios ou licenciados: **Administração → Conteúdos → Novo conteúdo**, cole o link do vídeo (qualquer fonte, veja abaixo) ou envie o arquivo do computador, informe a capa, e envie a legenda em inglês (`.vtt` ou `.srt`, ou uma URL https). O conteúdo entra no ar assim que é salvo; licença e fonte são opcionais.
 
 **Domínio público no Brasil:** pela Lei 9.610 (art. 44), filmes ficam protegidos por 70 anos contados de 1º de janeiro do ano seguinte ao lançamento. Só filmes lançados até 1955 estão livres aqui, mesmo que já sejam domínio público nos EUA (por isso *Night of the Living Dead*, de 1968, saiu do catálogo).
+
+### Qualquer fonte de vídeo
+
+O campo "Link do vídeo" aceita:
+
+- **Arquivo direto** (MP4, WebM, MOV...) e **transmissão HLS** (`.m3u8`, via hls.js): toca no player do Lumi, tudo sincronizado.
+- **YouTube e Vimeo**: player oficial, com legendas, glossário e perguntas embaixo (detalhes abaixo).
+- **Página de outro site** (Google Drive, Dailymotion, Archive.org, players de CDN, ou o código `<iframe>` colado): o vídeo aparece dentro do Lumi. O Lumi não lê o tempo desse player, então legendas e pausas seguem um relógio que o aluno liga junto com o vídeo. Para forçar esse modo num link qualquer, marque "Este link abre uma página" (a URL ganha `#lumi-embed`).
+- **Arquivo do computador**: "Escolher vídeo" envia direto para o Supabase Storage (bucket público `media`, criado pela migração `20261210000003_media_uploads.sql`). O limite por arquivo é o do plano do Supabase (50 MB no gratuito).
+
+O admin é responsável pelos direitos do que cadastra.
 
 ### Vídeos do YouTube e do Vimeo
 
