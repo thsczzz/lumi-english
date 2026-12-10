@@ -2,7 +2,7 @@
 
 Aplicativo (SaaS) para aprender inglês assistindo filmes, séries e vídeos. A cada **10 minutos de reprodução efetiva** o vídeo pausa e mostra de 3 a 5 perguntas **escritas por você no painel** sobre o trecho já assistido (vocabulário, listening, gramática, interpretação e expressões), com correção e explicação em português. As palavras do **glossário** de cada vídeo ficam clicáveis na legenda e podem ser salvas para revisão.
 
-O app **não usa inteligência artificial** nem depende de nenhuma API paga: todo o conteúdo pedagógico é cadastrado pelo administrador.
+A única parte com inteligência artificial é **opcional e fica só no painel**: o botão **Gerar com IA** cria rascunhos de perguntas (e sugestões de glossário) a partir da legenda em inglês, e o administrador revisa e publica. O aluno nunca conversa com IA, e sem a chave `ANTHROPIC_API_KEY` o app funciona normalmente com perguntas escritas à mão.
 
 > "Lumi" é um nome provisório. Para trocar a marca, edite `src/config/brand.ts`, as cores e fontes em `src/app/globals.css` (bloco `@theme`) e `src/app/layout.tsx`, e as imagens em `public/mascot/`.
 
@@ -58,6 +58,7 @@ Você precisa de **uma conta só**, o Supabase, que tem plano gratuito para come
 
 - **Vercel** (<https://vercel.com>) para hospedar o site.
 - **GitHub** para guardar o código e publicar automaticamente na Vercel.
+- **Anthropic** (<https://console.anthropic.com>) para gerar perguntas com IA: veja [Perguntas com IA](#perguntas-com-ia).
 - **Gateway de pagamento** (Stripe, Mercado Pago ou Pagar.me) quando for cobrar de verdade: veja [docs/PAGAMENTOS.md](docs/PAGAMENTOS.md).
 
 ## Rodar no seu computador
@@ -118,6 +119,8 @@ Variáveis de ambiente (todas em `.env.example`):
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Conexão pública com o Supabase (protegida pelas regras RLS) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Acesso total ao banco, **apenas no servidor** |
 | `NEXT_PUBLIC_SITE_URL` | Endereço do site (links dos e-mails) |
+| `ANTHROPIC_API_KEY` | Opcional. Liga o botão **Gerar com IA** no painel (perguntas automáticas). Veja [Perguntas com IA](#perguntas-com-ia) |
+| `ANTHROPIC_MODEL` | Opcional. Modelo usado na geração; padrão `claude-opus-5-5` |
 | `SUPABASE_JWT_SECRET` | Opcional. Só para projetos com a chave JWT antiga (HS256): permite conferir o login no próprio servidor, sem consultar o Supabase a cada página. Com as chaves novas (ECC), deixe vazio |
 
 Configurações de negócio ficam **no banco** e são editadas em **Administração → Planos e configurações**: intervalo entre pausas (padrão 600 s = 10 min), número máximo de perguntas por pausa (padrão 5), respostas necessárias para sugerir troca de nível, preços, recursos e limites diários de cada plano.
@@ -168,6 +171,24 @@ Em **Administração → Conteúdos → (vídeo)**, na seção **Perguntas**:
 ```
 
 `skill` aceita `vocabulary`, `listening`, `grammar`, `interpretation` ou `expressions`. `cefr_level`, `structure_note` e `examples` são opcionais.
+
+### Perguntas com IA
+
+Na seção **Perguntas** de cada vídeo, o botão **Gerar com IA** lê a legenda em inglês e pede ao Claude (Anthropic) perguntas espalhadas pelo vídeo, no nível do conteúdo, com o momento logo depois da fala, alternativas, explicação em português, estrutura e exemplo. Filmes longos são divididos em trechos de 20 minutos.
+
+- As perguntas entram como **Rascunho** (o aluno não vê). Revise, edite ou apague, e clique em **Publicar rascunhos**.
+- Perguntas já cadastradas não são apagadas nem repetidas; dá para gerar de novo para completar.
+- Marcando **Sugerir termos para o glossário**, os termos sugeridos entram direto no glossário do vídeo (apague o que não quiser).
+- Em **Administração → Conteúdos**, o quadro **Perguntas com IA em lote** gera para todos os vídeos que têm legenda em inglês e ainda não têm perguntas, um por vez.
+- Custo aproximado: centavos de dólar por episódio curto e menos de US$ 1 por filme de 2 horas.
+
+**Ligar a IA** (uma vez só):
+
+1. Em <https://console.anthropic.com>, crie a conta, adicione créditos em **Settings → Billing** e crie uma chave em **Settings → API Keys** (começa com `sk-ant-`).
+2. Na Vercel, abra o projeto → **Settings → Environment Variables**, crie `ANTHROPIC_API_KEY` com a chave (marque Production e Preview) e salve.
+3. Em **Deployments**, no último deploy, clique em **⋯ → Redeploy**. Pronto: o botão aparece funcionando no painel.
+
+No computador, coloque a mesma linha no `.env.local`.
 
 ### Cadastrar o glossário
 
@@ -229,5 +250,6 @@ docs/                 integração de pagamentos
 - **Pagamento** pela Cakto: sem plano gratuito, planos Premium (R$ 29,90) e Max (R$ 39,90). O webhook libera o acesso sozinho; o administrador também pode conceder um plano manualmente. Veja [docs/PAGAMENTOS.md](docs/PAGAMENTOS.md).
 - Os vídeos do catálogo vêm dos servidores do Wikimedia Commons; se o Commons estiver lento, o player mostra um aviso para recarregar.
 - A pronúncia usa a voz do próprio navegador/celular, então a qualidade varia de aparelho para aparelho.
-- Só **Tears of Steel** e **Elephants Dream** vêm com perguntas e glossário prontos. Os outros 8 títulos tocam sem pausas até você cadastrar perguntas para eles.
+- Só **Tears of Steel** e **Elephants Dream** vêm com perguntas e glossário prontos. Os outros títulos tocam sem pausas até você cadastrar perguntas (à mão ou com **Gerar com IA**).
+- As perguntas geradas por IA podem ter erros: por isso entram como rascunho e só aparecem para o aluno depois que você publica.
 - O catálogo inicial é pequeno (10 títulos) porque só inclui obras com licença verificada; conteúdos novos dependem de licenciamento.
