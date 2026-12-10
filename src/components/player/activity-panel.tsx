@@ -147,12 +147,13 @@ export function ActivityPanel({ activityId, onContinue }: { activityId: string; 
       <Shell>
         <div className="flex flex-col items-center gap-4 py-4 text-center">
           <Mascot variant="sleep" size={120} />
-          <h2 className="font-display text-2xl font-bold">{phase === "limit" ? "Limite diário atingido" : "Não consegui carregar as perguntas"}</h2>
+          <h2 className="font-display text-2xl font-bold">{phase === "limit" ? "Você fez todas as atividades de hoje" : "Não consegui carregar as perguntas"}</h2>
           <p className="max-w-sm text-sm text-muted">{error}</p>
+          {phase === "limit" && <p className="max-w-sm text-sm font-semibold">Quer continuar praticando agora? No plano mais completo as atividades não têm limite, e a troca vale na hora.</p>}
           <div className="flex flex-wrap justify-center gap-2">
             {phase === "failed" && <Button onClick={generate}><RefreshCw className="h-4 w-4" /> Tentar de novo</Button>}
-            {phase === "limit" && <ButtonLink href="/planos" variant="outline">Ver planos</ButtonLink>}
-            <Button variant={phase === "limit" ? "primary" : "ghost"} onClick={skip}><Play className="h-4 w-4" /> Continuar sem perguntas</Button>
+            {phase === "limit" && <ButtonLink href="/planos?de=limite">Liberar atividades sem limite</ButtonLink>}
+            <Button variant="ghost" onClick={skip}><Play className="h-4 w-4" /> Continuar sem perguntas</Button>
           </div>
         </div>
       </Shell>

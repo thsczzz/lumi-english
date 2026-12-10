@@ -12,6 +12,7 @@ import { CEFR_INFO } from "@/lib/cefr";
 import { formatDuration, KIND_LABELS, LANG_LABELS } from "@/lib/format";
 import { formatClock } from "@/lib/vtt";
 import { CoverImage } from "@/components/ui/cover-image";
+import { getExclusivePlanName } from "@/server/sales";
 
 const DIFF = ["", "Muito fácil", "Fácil", "Médio", "Difícil", "Muito difícil"];
 
@@ -20,7 +21,7 @@ export default async function VideoDetails({ params }: PageProps<"/catalogo/[slu
   const user = await getUser();
   if (!user) redirect("/entrar");
   await requirePaidPage(user.id);
-  const [, v] = await Promise.all([requirePageUser(), getVideoBySlug(user.id, slug)]);
+  const [, v, exclusivePlan] = await Promise.all([requirePageUser(), getVideoBySlug(user.id, slug), getExclusivePlanName()]);
   if (!v) notFound();
   const isSeries = v.kind === "series";
   const episodes = isSeries ? await getSeriesEpisodes(user.id, v.id) : [];
@@ -63,12 +64,12 @@ export default async function VideoDetails({ params }: PageProps<"/catalogo/[slu
                 next ? (
                   <ButtonLink href={`/assistir/${next.slug}`} size="lg"><Play className="h-5 w-5 fill-white" /> {nextStarted ? "Continuar" : "Assistir"} {epLabel(next)}</ButtonLink>
                 ) : episodes.length ? (
-                  <ButtonLink href="/planos" size="lg"><Lock className="h-5 w-5" /> Disponível no Premium</ButtonLink>
+                  <ButtonLink href="/planos" size="lg"><Lock className="h-5 w-5" /> Liberar com o {exclusivePlan}</ButtonLink>
                 ) : (
                   <p className="text-sm text-muted">Esta série ainda não tem episódios publicados.</p>
                 )
               ) : v.locked ? (
-                <ButtonLink href="/planos" size="lg"><Lock className="h-5 w-5" /> Disponível no Premium</ButtonLink>
+                <ButtonLink href="/planos" size="lg"><Lock className="h-5 w-5" /> Liberar com o {exclusivePlan}</ButtonLink>
               ) : (
                 <ButtonLink href={`/assistir/${v.slug}`} size="lg"><Play className="h-5 w-5 fill-white" /> {started ? `Continuar de ${formatClock(v.progress!.position)}` : v.progress?.completed ? "Assistir de novo" : "Começar a assistir"}</ButtonLink>
               )}

@@ -28,7 +28,7 @@ export function VideoCard({ video, size = "md" }: { video: CatalogVideo; size?: 
           {video.is_demo && <span className="rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white/80">Demo</span>}
         </div>
         {video.locked && (
-          <span className="absolute right-2.5 top-2.5 flex items-center gap-1 rounded-md bg-black/70 px-2 py-0.5 text-[11px] font-semibold text-warning"><Lock className="h-3 w-3" /> Premium</span>
+          <span className="absolute right-2.5 top-2.5 flex items-center gap-1 rounded-md bg-black/70 px-2 py-0.5 text-[11px] font-semibold text-warning"><Lock className="h-3 w-3" /> Exclusivo</span>
         )}
         {video.progress?.completed && (
           <span className="absolute right-2.5 top-2.5 flex items-center gap-1 rounded-md bg-black/70 px-2 py-0.5 text-[11px] font-semibold text-success"><CheckCircle2 className="h-3 w-3" /> Assistido</span>

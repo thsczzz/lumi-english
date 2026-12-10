@@ -4,7 +4,7 @@ import { createAdminClient } from "@/server/supabase/server";
 import { getUserPlan, getUsageToday, METRIC_LABELS, type Metric } from "@/server/plans";
 import { hasPaidAccess } from "@/server/access";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Badge, LevelBadge } from "@/components/ui/badge";
 import { ProgressBar } from "@/components/ui/progress";
 import { ButtonLink } from "@/components/ui/button";
 import { Mascot } from "@/components/mascot/mascot";
@@ -12,23 +12,17 @@ import { cn } from "@/lib/cn";
 import { UpgradeButton } from "./upgrade-button";
 import { AwaitPayment } from "./await-payment";
 import { getLaunchState } from "@/server/launch";
+import { getShowcase } from "@/server/sales";
+import { planRows, perDayCents } from "@/lib/sales";
+import { CEFR_INFO } from "@/lib/cefr";
+import { Showcase } from "@/components/marketing/showcase";
+import { TrustRow } from "@/components/marketing/guarantee";
+import { Faq } from "@/components/marketing/faq";
 
 export const metadata = { title: "Planos" };
 
 type PlanRow = { id: string; name: string; description: string; price_cents: number; features: Record<string, boolean>; sort_order: number };
-type Row = { key: string; label: string; on: boolean };
-
 const brl = (cents: number) => `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;
-
-function rowsFor(p: PlanRow, activities: number | null | undefined): Row[] {
-  return [
-    { key: "activities", on: activities !== 0, label: activities === null || activities === undefined ? "Atividades com perguntas sem limite" : `${activities} ${METRIC_LABELS.activities} por dia` },
-    { key: "catalog", on: true, label: p.features.premium_catalog ? "Catálogo completo, com os títulos exclusivos" : "Catálogo de séries e filmes" },
-    { key: "glossary", on: true, label: "Glossário nas legendas e revisão espaçada" },
-    { key: "stats", on: Boolean(p.features.full_stats), label: "Estatísticas completas" },
-    { key: "progress", on: true, label: "Progresso, sequência e conquistas" },
-  ];
-}
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" });
@@ -39,7 +33,7 @@ export default async function PlansPage({ searchParams }: PageProps<"/planos">) 
   const sp = await searchParams;
   const profileP = requirePageUser().then((r) => r.profile);
   const db = createAdminClient();
-  const [profile, { data: plansRaw }, { data: limits }, current, paid, { data: sub }, launch] = await Promise.all([
+  const [profile, { data: plansRaw }, { data: limits }, current, paid, { data: sub }, launch, { count: startedCheckout }] = await Promise.all([
     profileP,
     // "free" é só o estado "sem assinatura": não aparece à venda.
     db.from("plans").select("id,name,description,price_cents,features,sort_order").eq("is_active", true).neq("id", "free").order("sort_order"),
@@ -48,6 +42,8 @@ export default async function PlansPage({ searchParams }: PageProps<"/planos">) 
     hasPaidAccess(uid),
     db.from("subscriptions").select("current_period_end").eq("user_id", uid).maybeSingle(),
     getLaunchState(),
+    // Já clicou em assinar antes e não concluiu? (Pix expirado, cartão recusado...)
+    db.from("funnel_events").select("id", { count: "exact", head: true }).eq("user_id", uid).eq("event", "checkout_click"),
   ]);
   const founder = launch.active ? launch.offer : null;
   const founderPrice = (planId: string) => founder?.plans[planId]?.price_cents;
@@ -58,20 +54,40 @@ export default async function PlansPage({ searchParams }: PageProps<"/planos">) 
   const limitOf = (planId: string) => (limits ?? []).find((l) => l.plan_id === planId && l.metric === "activities")?.daily_limit;
   const top = plans[plans.length - 1];
   const base = plans.length > 1 ? plans[0] : null;
-  const baseRows = base ? rowsFor(base, limitOf(base.id)) : [];
+  const level = profile.cefr_level;
+  const showcase = !paid ? await getShowcase(4, level) : null;
+  const baseRows = base ? planRows({ features: base.features, activities: limitOf(base.id) ?? null }) : [];
 
   return (
     <div className="space-y-8 animate-fade-up">
       {!paid ? (
-        <Card className="flex flex-col items-center gap-5 p-6 text-center sm:flex-row sm:text-left">
-          <Mascot variant="wave" size={110} />
-          <div>
-            <h1 className="font-display text-3xl font-bold tracking-tight">Escolha seu plano</h1>
-            <p className="mt-2 text-muted">
-              Para assistir, responder às perguntas e salvar palavras, escolha um plano. O pagamento é feito na página segura da Cakto
-              {" "}(Pix ou cartão) e o acesso libera sozinho logo depois.
-            </p>
+        <Card className="p-6">
+          <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:text-left">
+            <Mascot variant="wave" size={110} />
+            <div>
+              {level ? (
+                <>
+                  <p className="flex flex-wrap items-center justify-center gap-2 text-sm text-muted sm:justify-start">Resultado do seu teste: <LevelBadge level={level} withName /></p>
+                  <h1 className="mt-2 font-display text-3xl font-bold tracking-tight">Seu plano para evoluir a partir do {level}</h1>
+                  <p className="mt-2 text-muted">
+                    {CEFR_INFO[level].description} Escolha um plano e comece hoje com vídeos no seu nível: o Lumi explica as palavras difíceis em português e faz perguntas sobre cada cena.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h1 className="font-display text-3xl font-bold tracking-tight">Escolha seu plano</h1>
+                  <p className="mt-2 text-muted">Para assistir, responder às perguntas e salvar palavras, escolha um plano.</p>
+                </>
+              )}
+              <p className="mt-2 text-sm text-subtle">Pagamento na página segura da Cakto (Pix ou cartão). O acesso libera sozinho logo depois.</p>
+            </div>
           </div>
+          {showcase && showcase.items.length > 0 && (
+            <div className="mt-6 border-t border-line pt-5">
+              <p className="mb-3 text-sm font-semibold">{level ? "Para começar no seu nível" : "Um pouco do catálogo"}</p>
+              <Showcase items={showcase.items} premiumLabel={top?.name} />
+            </div>
+          )}
         </Card>
       ) : (
         <div>
@@ -85,6 +101,12 @@ export default async function PlansPage({ searchParams }: PageProps<"/planos">) 
       )}
 
       {sp.pago === "1" && !subscribed && <AwaitPayment />}
+
+      {sp.pago !== "1" && !paid && (startedCheckout ?? 0) > 0 && (
+        <p className="rounded-2xl border border-line bg-surface p-4 text-sm">
+          <b>Faltou pouco!</b> Você começou a assinar e não terminou. Se o Pix expirou ou o cartão foi recusado, é só clicar no plano de novo para gerar um pagamento novo.
+        </p>
+      )}
 
       {founder && !subscribed && (
         <div className="rounded-2xl border-2 border-ink bg-marker px-5 py-4 text-night shadow-[4px_4px_0_var(--color-stamp)]">
@@ -118,7 +140,7 @@ export default async function PlansPage({ searchParams }: PageProps<"/planos">) 
         {plans.map((p) => {
           const isTop = p.id === top?.id && plans.length > 1;
           const isCurrent = p.id === current.id;
-          const rows = rowsFor(p, limitOf(p.id));
+          const rows = planRows({ features: p.features, activities: limitOf(p.id) ?? null });
           const upgrade = subscribed && p.sort_order > currentRank;
           const cta = isCurrent ? null : upgrade ? `Fazer upgrade para o ${p.name}` : `Assinar ${p.name}`;
 
@@ -132,6 +154,7 @@ export default async function PlansPage({ searchParams }: PageProps<"/planos">) 
                   <span className="text-base font-medium text-muted">/mês</span>
                 </p>
                 {founderPrice(p.id) && <p className="mt-1 text-sm font-semibold text-primary">{founder!.title}, para sempre</p>}
+                <p className="mt-1 text-sm text-muted">Cerca de {brl(perDayCents(founderPrice(p.id) ?? p.price_cents))} por dia</p>
                 <ul className="mt-6 space-y-2.5 text-sm">
                   {rows.map((r) => (
                     <li key={r.key} className={cn("flex items-start gap-2", !r.on && "text-subtle line-through decoration-line-strong")}>
@@ -165,7 +188,7 @@ export default async function PlansPage({ searchParams }: PageProps<"/planos">) 
               </p>
               {topPrice !== p.price_cents && <p className="mt-1 text-sm font-semibold text-marker">{founder!.title}, para sempre</p>}
               <p className="mt-2 text-sm text-white/70">
-                Cerca de {brl(Math.round(topPrice / 30))} por dia
+                Cerca de {brl(perDayCents(topPrice))} por dia
                 {diff > 0 && <> · só <b className="bg-marker px-1 text-ink">{brl(diff)} a mais</b> que o {base!.name}</>}
               </p>
               {base && <p className="mt-6 text-xs font-semibold uppercase tracking-wider text-white/50">Tudo do {base.name}, e mais:</p>}
@@ -192,6 +215,15 @@ export default async function PlansPage({ searchParams }: PageProps<"/planos">) 
       </div>
 
       {paid && subscribed && <div className="flex justify-center"><ButtonLink href="/dashboard" variant="secondary">Continuar estudando</ButtonLink></div>}
+
+      {!subscribed && <TrustRow className="mx-auto max-w-3xl" />}
+
+      {!paid && (
+        <section className="mx-auto max-w-3xl">
+          <h2 className="mb-4 font-display text-2xl font-bold">Dúvidas antes de assinar</h2>
+          <Faq />
+        </section>
+      )}
 
       <p className="text-center text-xs text-subtle">
         Assinatura mensal pela Cakto, renovada automaticamente. Cancele quando quiser pelo e-mail de compra que a Cakto envia.

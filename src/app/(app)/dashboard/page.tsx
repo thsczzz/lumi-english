@@ -17,6 +17,9 @@ import { CEFR_INFO } from "@/lib/cefr";
 import { formatStudyTime, relativeDays, formatDuration, KIND_LABELS } from "@/lib/format";
 import { formatClock } from "@/lib/vtt";
 import { CoverImage } from "@/components/ui/cover-image";
+import { UpgradeNudge } from "@/components/learning/upgrade-nudge";
+import { getUserPlan, getUsageToday } from "@/server/plans";
+import { getPlansForSale } from "@/server/sales";
 
 export const metadata = { title: "Início" };
 
@@ -29,7 +32,12 @@ export default async function DashboardPage() {
   const uid = await requireUserId();
   await requirePaidPage(uid);
   const profileP = requirePageUser().then((r) => r.profile);
-  const [profile, d, catalog] = await Promise.all([profileP, getDashboard(uid, profileP), getCatalog(uid)]);
+  const [profile, d, catalog, plan, forSale] = await Promise.all([profileP, getDashboard(uid, profileP), getCatalog(uid), getUserPlan(uid), getPlansForSale()]);
+  // Lembrete de upgrade: só para assinantes de um plano abaixo do mais completo (admin não vê).
+  const topPlan = forSale[forSale.length - 1];
+  const canUpgrade = !profile.is_admin && plan.id !== "free" && topPlan && topPlan.id !== plan.id;
+  const usedToday = canUpgrade ? (await getUsageToday(uid, profile.timezone)).activities ?? 0 : 0;
+  const lockedTitles = catalog.videos.filter((v) => v.locked).length;
   const level = profile.cefr_level ?? "A1";
   const recs = getRecommendations(level, catalog);
   const goalPct = Math.round((d.todayMinutes / d.dailyGoal) * 100);
@@ -93,6 +101,8 @@ export default async function DashboardPage() {
           <LevelBadge level={level} withName />
         </div>
       </div>
+
+      {canUpgrade && <UpgradeNudge used={usedToday} limit={plan.limits.activities ?? null} lockedTitles={lockedTitles} planName={topPlan.name} diffCents={null} />}
 
       {/* Destaque: o próximo vídeo */}
       {hero ? (

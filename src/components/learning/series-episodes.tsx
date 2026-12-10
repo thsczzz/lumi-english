@@ -54,7 +54,7 @@ export function SeriesEpisodes({ episodes, seriesCover }: { episodes: SeriesEpis
                           <span className="font-semibold text-primary">Episódio {e.episode_number}</span>
                           {isNext && <span className="caption-tag">{watching ? "Continuar" : "Próximo"}</span>}
                           {e.progress?.completed && <span className="flex items-center gap-1 text-success"><CheckCircle2 className="h-3.5 w-3.5" /> Assistido</span>}
-                          {e.locked && <span className="flex items-center gap-1 text-warning"><Lock className="h-3.5 w-3.5" /> Premium</span>}
+                          {e.locked && <span className="flex items-center gap-1 text-warning"><Lock className="h-3.5 w-3.5" /> Exclusivo</span>}
                         </div>
                         <h3 className="mt-1 line-clamp-1 font-display text-lg">{e.title}</h3>
                         {e.description && <p className="mt-1 line-clamp-2 text-sm text-muted">{e.description}</p>}

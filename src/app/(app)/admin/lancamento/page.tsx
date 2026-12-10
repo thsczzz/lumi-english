@@ -3,6 +3,8 @@ import { createAdminClient } from "@/server/supabase/server";
 import { getLaunchState } from "@/server/launch";
 import { Card, CardHeader } from "@/components/ui/card";
 import { LaunchOfferEditor } from "@/components/admin/launch-offer-editor";
+import { TestimonialsEditor } from "@/components/admin/testimonials-editor";
+import { getTestimonials } from "@/server/sales";
 import { computeFunnel, rate, PAID_EVENTS } from "@/lib/funnel";
 import { env } from "@/server/env";
 import { cn } from "@/lib/cn";
@@ -26,11 +28,12 @@ export default async function AdminLaunch({ searchParams }: PageProps<"/admin/la
   const period = PERIODS.find((p) => p.id === sp.periodo) ?? PERIODS[1];
   const since = sinceIso(period.days);
   const db = createAdminClient();
-  const [{ data: events }, { data: payments }, { data: plans }, launch] = await Promise.all([
+  const [{ data: events }, { data: payments }, { data: plans }, launch, testimonials] = await Promise.all([
     db.from("funnel_events").select("event,visitor,ref,user_id").gte("created_at", since).limit(50000),
     db.from("billing_events").select("user_id,customer_email,plan_id,created_at").in("event", PAID_EVENTS).gte("created_at", since).order("created_at", { ascending: false }).limit(5000),
     db.from("plans").select("id,name,price_cents").eq("is_active", true).neq("id", "free").order("sort_order"),
     getLaunchState(),
+    getTestimonials(),
   ]);
   const f = computeFunnel(events ?? [], payments ?? []);
   const steps = [
@@ -88,6 +91,8 @@ export default async function AdminLaunch({ searchParams }: PageProps<"/admin/la
       </Card>
 
       <LaunchOfferEditor initial={launch.offer} plans={plans ?? []} spotsLeft={launch.spotsLeft} active={launch.active} />
+
+      <TestimonialsEditor initial={testimonials} />
 
       <Card className="p-5">
         <CardHeader className="mb-3 p-0" title="Pagamentos no período" />

@@ -169,6 +169,9 @@ export function Onboarding({ name, items }: { name: string; items: Item[] }) {
           </button>
         ))}
       </div>
+      <p className="mt-4 rounded-xl bg-surface-2 p-3 text-sm text-muted">
+        Com {goal} minutos por dia, em um mês são <b className="text-ink">{((goal * 30) / 60).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} horas</b> de inglês de verdade, ouvindo filmes e séries.
+      </p>
       <Button size="lg" className="mt-6 w-full" loading={busy} onClick={finish}>Começar a aprender</Button>
     </div>
   );
