@@ -12,6 +12,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
+import { classifyVideoUrl, explainVideoProblem, normalizeVideoUrl } from "@/lib/video-link-check";
 
 type SessionInfo = {
   sessionId: string; intervalSeconds: number; position: number; creditedSinceCheckpoint: number; completed: boolean;
@@ -24,6 +25,8 @@ export type WatchVideo = {
   id: string; slug: string; title: string; video_url: string; video_url_fallback: string | null; duration_seconds: number;
   cover_url: string | null; subtitleLanguages: string[]; license: string; source_name: string;
   glossary: GlossaryEntry[];
+  /** Perguntas cadastradas (sem perguntas o vídeo nunca pausa). */
+  questionCount: number;
   /** Episódio de série: volta para a lista de episódios. */
   back?: { href: string; label: string };
 };
@@ -31,7 +34,15 @@ export type WatchVideo = {
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5];
 const HEARTBEAT_MS = 10_000;
 
-export function WatchExperience({ video, startFromBeginning, defaultSubtitles }: { video: WatchVideo; startFromBeginning: boolean; defaultSubtitles: SubMode }) {
+/** Fontes que a tag <video> consegue tentar, na ordem: principal e alternativa (links de páginas ficam de fora). */
+function playableSources(video: WatchVideo) {
+  return [video.video_url, video.video_url_fallback]
+    .filter((u): u is string => Boolean(u))
+    .map(normalizeVideoUrl)
+    .filter((u) => classifyVideoUrl(u) === "file");
+}
+
+export function WatchExperience({ video, startFromBeginning, defaultSubtitles, isAdmin = false }: { video: WatchVideo; startFromBeginning: boolean; defaultSubtitles: SubMode; isAdmin?: boolean }) {
   const toast = useToast();
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -44,7 +55,10 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
 
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [sessionError, setSessionError] = useState<string | null>(null);
-  const [videoError, setVideoError] = useState(false);
+  const sources = useMemo(() => playableSources(video), [video]);
+  const [srcIndex, setSrcIndex] = useState(0);
+  // Sem nenhuma fonte tocável (ex.: link do YouTube), já mostra o erro explicando o motivo.
+  const [videoError, setVideoError] = useState(sources.length === 0);
   const [playing, setPlaying] = useState(false);
   const [buffering, setBuffering] = useState(true);
   const [time, setTime] = useState(0);
@@ -90,6 +104,29 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
       api<{ cues: Cue[] }>(`/api/videos/${video.id}/subtitles?lang=${lang}`).then((r) => setCues((c) => ({ ...c, [lang]: r.cues }))).catch(() => {});
     }
   }, [video.id, video.subtitleLanguages]);
+
+  // ---------- Fonte do vídeo ----------
+  // Navegador que não toca WebM (ex.: Safari antigo) começa direto pela alternativa.
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v || sources.length < 2) return;
+    if (/\.webm($|\?)/i.test(sources[0]) && !v.canPlayType("video/webm")) setSrcIndex(1);
+  }, [sources]);
+  const onVideoError = useCallback(() => {
+    if (srcIndex < sources.length - 1) { setSrcIndex((i) => i + 1); setBuffering(true); return; }
+    setVideoError(true);
+  }, [srcIndex, sources.length]);
+  // O erro pode acontecer antes de o React assumir a página (o HTML já chega com o src); confere ao montar e ao trocar de fonte.
+  useEffect(() => { if (videoRef.current?.error) onVideoError(); }, [onVideoError]);
+  // Link que não responde nunca dispara erro: depois de 30 s sem carregar nada, avisa.
+  useEffect(() => {
+    if (videoError) return;
+    const t = setTimeout(() => {
+      const v = videoRef.current;
+      if (v && v.readyState === 0) onVideoError();
+    }, 30_000);
+    return () => clearTimeout(t);
+  }, [srcIndex, videoError, onVideoError]);
 
   // Posição inicial
   const positioned = useRef(false);
@@ -259,6 +296,9 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
   const remaining = Math.max(0, interval - credit);
   const showControls = controlsVisible || !playing || menu !== null;
   const fsActive = fullscreen || pseudoFs;
+  const problem = explainVideoProblem(sources[srcIndex] ?? video.video_url);
+  const hasEnglishSubs = video.subtitleLanguages.includes("en");
+  const missing = [!hasEnglishSubs && "legenda em inglês", video.questionCount === 0 && "perguntas", video.glossary.length === 0 && "glossário"].filter(Boolean) as string[];
 
   return (
     <div className="space-y-4">
@@ -266,7 +306,7 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
         <Link href={video.back?.href ?? `/catalogo/${video.slug}`} className="inline-flex min-w-0 items-center gap-2 text-sm text-muted hover:text-ink">
           <ArrowLeft className="h-4 w-4 shrink-0" /> <span className="truncate">{video.back?.label ?? video.title}</span>
         </Link>
-        {session && (
+        {session && video.questionCount > 0 && (
           <span className="flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-xs text-muted" title="Tempo efetivo até a próxima pausa com perguntas">
             <Timer className="h-3.5 w-3.5 text-lilac" /> próxima pausa em {formatClock(remaining)}
           </span>
@@ -295,12 +335,10 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
           onCanPlay={() => setBuffering(false)}
           onSeeking={() => tracker.current.markSeek()}
           onEnded={() => void sendHeartbeat({ ended: true })}
-          onError={() => setVideoError(true)}
+          onError={onVideoError}
+          src={sources[srcIndex]}
           aria-label={`Vídeo: ${video.title}`}
-        >
-          <source src={video.video_url} type={video.video_url.includes(".webm") ? "video/webm" : undefined} />
-          {video.video_url_fallback && <source src={video.video_url_fallback} />}
-        </video>
+        />
 
         {/* Legendas clicáveis */}
         {subMode !== "off" && (
@@ -338,9 +376,16 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
           <div className="absolute inset-0 grid place-items-center bg-black/80 p-6 text-center">
             <div className="max-w-sm space-y-3">
               <AlertTriangle className="mx-auto h-8 w-8 text-warning" />
-              <p className="font-semibold">{sessionError ?? "Não foi possível carregar o vídeo."}</p>
-              {videoError && <p className="text-sm text-muted">A fonte ({video.source_name}) pode estar fora do ar, ou seu navegador não suporta este formato.</p>}
-              <Button variant="secondary" onClick={() => location.reload()}>Recarregar</Button>
+              <p className="font-semibold text-white">{sessionError ?? problem.title}</p>
+              {!sessionError && videoError && (
+                <p className="text-sm text-white/70">{problem.detail}{isAdmin ? "" : " Avise o administrador do site."}</p>
+              )}
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button variant="secondary" onClick={() => location.reload()}>Recarregar</Button>
+                {isAdmin && videoError && !sessionError && (
+                  <Link href={`/admin/videos/${video.id}`} className="inline-flex h-10 items-center rounded-xl bg-white px-4 text-sm font-semibold text-black">Trocar o link no admin</Link>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -407,13 +452,28 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 text-sm sm:flex-row sm:items-center">
+      {missing.length > 0 && (
+        <div role="status" className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4 text-sm sm:flex-row sm:items-center">
+          <AlertTriangle className="h-5 w-5 shrink-0 text-warning" />
+          <p className="flex-1 text-muted">
+            {!hasEnglishSubs
+              ? "Este vídeo ainda não tem legenda em inglês. Sem ela não aparecem legendas nem palavras clicáveis."
+              : video.questionCount === 0
+                ? "Este vídeo ainda não tem perguntas cadastradas, então ele não pausa para exercícios."
+                : "Este vídeo ainda não tem palavras no glossário, então nenhuma palavra da legenda fica clicável."}
+            {isAdmin && ` Falta: ${missing.join(", ")}.`}
+          </p>
+          {isAdmin && <Link href={`/admin/videos/${video.id}`} className="shrink-0 font-semibold text-ink underline underline-offset-4">Completar no admin</Link>}
+        </div>
+      )}
+
+      {video.questionCount > 0 && <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 text-sm sm:flex-row sm:items-center">
         <div className="flex-1">
           <div className="mb-1.5 flex justify-between text-xs text-muted"><span>Tempo efetivo até a próxima pausa</span><span>{Math.floor(credit / 60)}:{String(Math.floor(credit % 60)).padStart(2, "0")} / {Math.round(interval / 60)} min</span></div>
           <div className="h-1.5 overflow-hidden rounded-full bg-white/8"><div className="h-full rounded-full bg-gradient-to-r from-primary to-lilac transition-[width]" style={{ width: `${Math.min(100, (credit / interval) * 100)}%` }} /></div>
         </div>
         <p className="text-xs text-subtle sm:max-w-xs">Só conta o tempo realmente reproduzido. Pausas e avanços manuais não contam. Palavras sublinhadas na legenda têm explicação: clique para ver o significado.</p>
-      </div>
+      </div>}
       <p className="text-xs text-subtle">Fonte: {video.source_name} · Licença: {video.license}</p>
     </div>
   );
