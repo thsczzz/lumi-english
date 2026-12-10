@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { IDENTITY_HEADER, signIdentity, verifyAccessToken, type Identity } from "@/lib/auth-token";
 
-const PROTECTED = ["/dashboard", "/catalogo", "/assistir", "/atividade", "/palavras", "/meu-filme", "/revisao", "/perfil", "/conquistas", "/progresso", "/planos", "/onboarding", "/admin"];
+const PROTECTED = ["/dashboard", "/catalogo", "/assistir", "/atividade", "/palavras", "/revisao", "/perfil", "/conquistas", "/progresso", "/planos", "/onboarding", "/admin"];
 const AUTH_PAGES = ["/entrar", "/cadastro"];
 
 /**

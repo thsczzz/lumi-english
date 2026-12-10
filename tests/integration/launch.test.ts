@@ -53,7 +53,7 @@ describe("lançamento", () => {
 
   it("página inicial mostra o preço de fundador e o admin vê o funil", async () => {
     const home = await (await fetch(BASE + "/")).text();
-    expect(home).toContain("já assiste");
+    expect(home).toContain("explicados em português");
     expect(home).toContain("R$ 19,90");
     expect(home).not.toContain("extensão");
     const page = await fetch(BASE + "/admin/lancamento?periodo=tudo", { headers: { cookie: boss.cookie } });

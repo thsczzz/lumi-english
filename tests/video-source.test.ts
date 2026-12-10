@@ -64,3 +64,12 @@ describe("qualquer fonte de vídeo", () => {
     expect(extractIframeSrc("https://youtu.be/eRsGyueVLvQ")).toBeNull();
   });
 });
+
+describe("episódios enviados em lote", () => {
+  it("lê temporada e episódio do nome do arquivo", async () => {
+    const { episodeFromFilename } = await import("@/components/admin/bulk-episodes");
+    expect(episodeFromFilename("Minha.Serie.S02E05.1080p.mp4")).toMatchObject({ season: 2, episode: 5 });
+    expect(episodeFromFilename("serie 1x03.mkv")).toMatchObject({ season: 1, episode: 3 });
+    expect(episodeFromFilename("Episódio 4 - O Retorno.mp4")).toEqual({ title: "Episódio 4 - O Retorno", season: null, episode: null });
+  });
+});

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Clapperboard, Popcorn, BookMarked, Repeat2, Trophy, BarChart3, Crown, Shield, Flame, Sparkles, LogOut, User } from "lucide-react";
+import { Home, Clapperboard, BookMarked, Repeat2, Trophy, BarChart3, Crown, Shield, Flame, Sparkles, LogOut, User } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { cn } from "@/lib/cn";
@@ -11,7 +11,6 @@ import { signOut } from "@/app/(auth)/actions";
 const NAV = [
   { href: "/dashboard", label: "Início", icon: Home },
   { href: "/catalogo", label: "Catálogo", icon: Clapperboard },
-  { href: "/meu-filme", label: "Traga seu filme", icon: Popcorn },
   { href: "/palavras", label: "Minhas palavras", icon: BookMarked },
   { href: "/revisao", label: "Revisão", icon: Repeat2 },
   { href: "/progresso", label: "Progresso", icon: BarChart3 },

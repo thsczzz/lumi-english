@@ -33,6 +33,13 @@ function putWithProgress(url: string, file: File, onProgress: (p: number) => voi
   });
 }
 
+/** Pede o link de envio ao servidor e manda o arquivo; devolve o link público. */
+export async function uploadMedia(file: File, kind: "video" | "cover", onProgress: (p: number) => void, signal: { xhr?: XMLHttpRequest } = {}) {
+  const { uploadUrl, publicUrl } = await api<{ uploadUrl: string; publicUrl: string }>("/api/admin/uploads", { json: { filename: file.name, kind } });
+  await putWithProgress(uploadUrl, file, onProgress, signal);
+  return publicUrl;
+}
+
 /** Lê a duração de um arquivo de vídeo local (sem enviar nada), para preencher o formulário. */
 export function readVideoDuration(file: File): Promise<number | null> {
   return new Promise((resolve) => {
@@ -65,9 +72,7 @@ export function MediaUpload({ kind, accept, label, onUploaded, onFile }: {
     setProgress(0);
     onFile?.(file);
     try {
-      const { uploadUrl, publicUrl } = await api<{ uploadUrl: string; publicUrl: string }>("/api/admin/uploads", { json: { filename: file.name, kind } });
-      await putWithProgress(uploadUrl, file, setProgress, signal.current);
-      onUploaded(publicUrl);
+      onUploaded(await uploadMedia(file, kind, setProgress, signal.current));
       setProgress(1);
     } catch (e) {
       setError((e as Error).message);

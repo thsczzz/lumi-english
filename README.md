@@ -1,6 +1,6 @@
 # Lumi English
 
-Aplicativo (SaaS) para aprender inglês assistindo filmes, séries e vídeos. A cada **10 minutos de reprodução efetiva** o vídeo pausa e mostra de 3 a 5 perguntas **escritas por você no painel** sobre o trecho já assistido (vocabulário, listening, gramática, interpretação e expressões), com correção e explicação em português. As palavras do **glossário** de cada vídeo ficam clicáveis na legenda e podem ser salvas para revisão.
+Streaming de filmes e séries para aprender inglês (SaaS). A cada **10 minutos de reprodução efetiva** o vídeo pausa e mostra de 3 a 5 perguntas **escritas por você no painel** sobre o trecho já assistido (vocabulário, listening, gramática, interpretação e expressões), com correção e explicação em português. As palavras do **glossário** de cada vídeo ficam clicáveis na legenda e podem ser salvas para revisão.
 
 O app **não usa inteligência artificial** nem depende de nenhuma API paga: todo o conteúdo pedagógico é cadastrado pelo administrador.
 
@@ -124,7 +124,7 @@ Configurações de negócio ficam **no banco** e são editadas em **Administraç
 
 ## Conteúdo: licença, perguntas e glossário
 
-O app **não** faz scraping de serviços de streaming e **não** hospeda filmes. Cada conteúdo aponta para um arquivo público cuja exibição é permitida, e **não pode ser publicado sem licença, fonte e URL** (regra no banco e no servidor).
+O admin cadastra vídeos de qualquer fonte (link, YouTube/Vimeo, página de outro site ou arquivo enviado; veja [Qualquer fonte de vídeo](#qualquer-fonte-de-vídeo)) e é responsável pelos direitos do que publica. O app não importa nem raspa conteúdo de outros sites.
 
 O catálogo inicial (`data/catalog.json`) tem 14 títulos, todos com legenda em inglês. A maioria toca direto do Wikimedia Commons; três filmes da Blender tocam pelo **player oficial do YouTube** (canal Blender Studio), com as legendas do Commons:
 

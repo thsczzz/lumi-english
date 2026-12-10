@@ -97,16 +97,16 @@ export default async function Landing() {
       <main id="conteudo">
         <section className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-8 md:grid-cols-[1fr_1.05fr] md:pt-14">
           <div className="animate-fade-up">
-            <span className="caption-tag">[ feito para brasileiros ]</span>
+            <span className="caption-tag">[ streaming para aprender inglês ]</span>
             <h1 className="mt-5 font-display text-[2.6rem] leading-[1.04] text-balance md:text-[3.4rem]">
-              Aprenda inglês com o que você <span className="marker">já assiste</span>.
+              Filmes e séries em inglês, <span className="marker">explicados em português</span>.
             </h1>
             <p className="mt-5 max-w-xl text-lg text-muted">
-              Séries e filmes com as palavras difíceis explicadas em português, perguntas rápidas sobre a cena e revisão do que você aprendeu.
+              Um streaming feito para brasileiros: assista com legenda em inglês e português, toque nas palavras difíceis e responda perguntas rápidas sobre a cena.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <ButtonLink href={user ? "/dashboard" : "/cadastro"} size="lg">{user ? "Continuar aprendendo" : "Começar agora"}</ButtonLink>
-              <ButtonLink href="#como-funciona" variant="secondary" size="lg"><Tv className="h-5 w-5" /> Como funciona</ButtonLink>
+              <ButtonLink href="#como-funciona" variant="secondary" size="lg"><Tv className="h-5 w-5" /> Ver como funciona</ButtonLink>
             </div>
             <p className="mt-4 text-sm text-subtle">Teste de nível grátis · do A1 ao C2 · Pix ou cartão</p>
           </div>
@@ -115,7 +115,7 @@ export default async function Landing() {
 
         <section id="como-funciona" className="mx-auto max-w-6xl px-5 py-20">
           <h2 className="font-display text-3xl md:text-4xl">Dez minutos de filme, uma pausa para praticar</h2>
-          <p className="mt-3 max-w-2xl text-muted">Filmes, séries e vídeos do catálogo do Lumi, com legenda em inglês e português.</p>
+          <p className="mt-3 max-w-2xl text-muted">Um catálogo de filmes e séries que cresce toda semana, com legenda em inglês e português.</p>
           <ol className="mt-10 grid gap-8 md:grid-cols-3">
             {[
               ["Faça o teste de nível", "Em 4 minutos o Lumi descobre seu nível e sugere por onde começar."],

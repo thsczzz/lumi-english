@@ -5,7 +5,7 @@
 export const brand = {
   name: "Lumi",
   fullName: "Lumi English",
-  tagline: "Aprenda inglês com o que você já assiste, feito para brasileiros.",
+  tagline: "Streaming de filmes e séries para aprender inglês, feito para brasileiros.",
   mascotName: "Lumi",
   supportEmail: "suporte@exemplo.com", // TODO: definir e-mail real quando houver domínio
 } as const;
