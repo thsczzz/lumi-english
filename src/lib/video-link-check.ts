@@ -11,7 +11,7 @@ const PAGE_HOSTS: [RegExp, VideoSourceKind][] = [
   [/(^|\.)(netflix\.com|primevideo\.com|disneyplus\.com|max\.com|hbomax\.com|crunchyroll\.com|globoplay\.globo\.com|apple\.com|paramountplus\.com)$/, "streaming"],
 ];
 
-const VIDEO_EXT = /\.(mp4|m4v|webm|mov|ogv|ogg|mkv)$/i;
+const VIDEO_EXT = /\.(mp4|m4v|webm|mov|ogv|ogg|mkv|m3u8)$/i;
 const PAGE_EXT = /\.(html?|php|aspx?)$/i;
 
 export function classifyVideoUrl(raw: string): VideoSourceKind {
@@ -23,6 +23,11 @@ export function classifyVideoUrl(raw: string): VideoSourceKind {
   if (PAGE_EXT.test(u.pathname)) return "page";
   // Sem extensão: muitos CDNs servem vídeo assim; deixa o navegador tentar.
   return "file";
+}
+
+/** Transmissão HLS (lista .m3u8): toca no Safari direto e nos outros navegadores com hls.js. */
+export function isHlsUrl(raw: string): boolean {
+  try { return /\.m3u8$/i.test(new URL(raw).pathname); } catch { return /\.m3u8(\?|$)/i.test(raw); }
 }
 
 /** Links "www.dropbox.com/...?dl=0" abrem uma página; com raw=1 entregam o arquivo. */
