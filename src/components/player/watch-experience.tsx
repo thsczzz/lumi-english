@@ -12,6 +12,9 @@ import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
+import { classifyVideoUrl, explainVideoProblem, isHlsUrl, normalizeVideoUrl } from "@/lib/video-link-check";
+import { parseVideoSource, sourcePlatformLabel } from "@/lib/video-source";
+import { EmbedPlayer, type MediaEvents, type MediaHandle } from "./embed-player";
 
 type SessionInfo = {
   sessionId: string; intervalSeconds: number; position: number; creditedSinceCheckpoint: number; completed: boolean;
@@ -24,6 +27,8 @@ export type WatchVideo = {
   id: string; slug: string; title: string; video_url: string; video_url_fallback: string | null; duration_seconds: number;
   cover_url: string | null; subtitleLanguages: string[]; license: string; source_name: string;
   glossary: GlossaryEntry[];
+  /** Perguntas cadastradas (sem perguntas o vídeo nunca pausa). */
+  questionCount: number;
   /** Episódio de série: volta para a lista de episódios. */
   back?: { href: string; label: string };
 };
@@ -31,10 +36,23 @@ export type WatchVideo = {
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5];
 const HEARTBEAT_MS = 10_000;
 
-export function WatchExperience({ video, startFromBeginning, defaultSubtitles }: { video: WatchVideo; startFromBeginning: boolean; defaultSubtitles: SubMode }) {
+/** Fontes que a tag <video> consegue tentar, na ordem: principal e alternativa (links de páginas ficam de fora). */
+function playableSources(video: WatchVideo) {
+  return [video.video_url, video.video_url_fallback]
+    .filter((u): u is string => Boolean(u))
+    .map(normalizeVideoUrl)
+    .filter((u) => classifyVideoUrl(u) === "file");
+}
+
+export function WatchExperience({ video, startFromBeginning, defaultSubtitles, isAdmin = false }: { video: WatchVideo; startFromBeginning: boolean; defaultSubtitles: SubMode; isAdmin?: boolean }) {
   const toast = useToast();
   const containerRef = useRef<HTMLDivElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
+  // <video> do Lumi ou player incorporado (YouTube/Vimeo): os dois expõem a mesma interface.
+  const videoRef = useRef<MediaHandle | null>(null);
+  // O elemento <video> em si (só para arquivos), para checar erro, formato e carregamento.
+  const fileRef = useRef<HTMLVideoElement | null>(null);
+  const source = useMemo(() => parseVideoSource(video.video_url), [video.video_url]);
+  const embed = source.kind === "file" ? null : source;
   const tracker = useRef(new WatchTracker());
   const seq = useRef(0);
   const inflight = useRef<Promise<void> | null>(null);
@@ -44,7 +62,11 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
 
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [sessionError, setSessionError] = useState<string | null>(null);
-  const [videoError, setVideoError] = useState(false);
+  const sources = useMemo(() => playableSources(video), [video]);
+  const [srcIndex, setSrcIndex] = useState(0);
+  // Arquivo sem nenhuma fonte tocável (ex.: link de uma página), já mostra o erro explicando o motivo.
+  const [videoError, setVideoError] = useState(!embed && sources.length === 0);
+  const [embedError, setEmbedError] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [buffering, setBuffering] = useState(true);
   const [time, setTime] = useState(0);
@@ -91,17 +113,66 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
     }
   }, [video.id, video.subtitleLanguages]);
 
+  // ---------- Fonte do vídeo (arquivo, HLS ou upload) ----------
+  const currentSrc = sources[srcIndex];
+  const hls = Boolean(currentSrc && isHlsUrl(currentSrc));
+  // Navegador que não toca WebM (ex.: Safari antigo) começa direto pela alternativa.
+  useEffect(() => {
+    const v = fileRef.current;
+    if (!v || sources.length < 2) return;
+    if (/\.webm($|\?)/i.test(sources[0]) && !v.canPlayType("video/webm")) setSrcIndex(1);
+  }, [sources]);
+  const onVideoError = useCallback(() => {
+    if (srcIndex < sources.length - 1) { setSrcIndex((i) => i + 1); setBuffering(true); return; }
+    setVideoError(true);
+  }, [srcIndex, sources.length]);
+  // Transmissão HLS (.m3u8): Safari toca sozinho; nos outros navegadores usa a biblioteca hls.js.
+  useEffect(() => {
+    const v = fileRef.current;
+    if (!v || !hls || !currentSrc) return;
+    if (v.canPlayType("application/vnd.apple.mpegurl")) { v.src = currentSrc; return; }
+    let destroyed = false;
+    let instance: { destroy(): void } | null = null;
+    void import("hls.js").then(({ default: Hls }) => {
+      if (destroyed) return;
+      if (!Hls.isSupported()) { onVideoError(); return; }
+      const h = new Hls();
+      instance = h;
+      h.on(Hls.Events.ERROR, (_e, data) => { if (data.fatal) onVideoError(); });
+      h.loadSource(currentSrc);
+      h.attachMedia(v);
+    }).catch(() => onVideoError());
+    return () => { destroyed = true; instance?.destroy(); };
+  }, [hls, currentSrc, onVideoError]);
+  // O erro pode acontecer antes de o React assumir a página (o HTML já chega com o src); confere ao montar e ao trocar de fonte.
+  useEffect(() => { if (fileRef.current?.error) onVideoError(); }, [onVideoError]);
+  // Link que não responde nunca dispara erro: depois de 30 s sem carregar nada, avisa.
+  useEffect(() => {
+    if (embed || videoError) return;
+    const t = setTimeout(() => {
+      const v = fileRef.current;
+      if (v && v.readyState === 0) onVideoError();
+    }, 30_000);
+    return () => clearTimeout(t);
+  }, [embed, srcIndex, videoError, onVideoError]);
+
   // Posição inicial
   const positioned = useRef(false);
+  const startTarget = useCallback((s: SessionInfo, duration: number) => {
+    const target = s.openActivity ? s.openActivity.resumePosition : startFromBeginning ? 0 : s.completed ? 0 : s.position;
+    return target > 1 && target < duration - 3 ? target : 0;
+  }, [startFromBeginning]);
   const applyStart = useCallback(() => {
     const v = videoRef.current;
     const s = sessionRef.current;
-    if (!v || !s || positioned.current || !Number.isFinite(v.duration)) return;
+    if (!v || !s || positioned.current) return;
+    // Player incorporado já nasce na posição certa (parâmetro "start"), sem dar play sozinho.
+    if (!embed && !Number.isFinite(v.duration)) return;
     positioned.current = true;
-    const target = s.openActivity ? s.openActivity.resumePosition : startFromBeginning ? 0 : s.completed ? 0 : s.position;
-    if (target > 1 && target < v.duration - 3) v.currentTime = target;
+    const target = embed ? 0 : startTarget(s, v.duration);
+    if (target) v.currentTime = target;
     tracker.current.markSeek();
-  }, [startFromBeginning]);
+  }, [embed, startTarget]);
   useEffect(() => { if (session) applyStart(); }, [session, applyStart]);
 
   // ---------- Batimentos ----------
@@ -242,6 +313,51 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
   const enCue = useMemo(() => { const i = activeCueIndex(cues.en, time); return i >= 0 ? cues.en[i] : null; }, [cues.en, time]);
   const ptCue = useMemo(() => { const i = activeCueIndex(cues.pt, time); return i >= 0 ? cues.pt[i] : null; }, [cues.pt, time]);
 
+  // Eventos do player (os mesmos para <video> e para YouTube/Vimeo)
+  const mediaEvents: MediaEvents = {
+    onLoaded: (d) => { setDuration(Number.isFinite(d) && d > 0 ? d : video.duration_seconds); applyStart(); },
+    onTime: (t) => setTime((prev) => (Math.abs(prev - t) < 0.2 ? prev : t)),
+    onPlay: () => {
+      // Durante as perguntas o vídeo fica parado, mesmo se o aluno apertar play no player do YouTube/Vimeo.
+      if (activityIdRef.current) { videoRef.current?.pause(); return; }
+      setPlaying(true); setBuffering(false); if (!embed) poke();
+    },
+    onPause: () => { setPlaying(false); void sendHeartbeat(); },
+    onWaiting: () => setBuffering(true),
+    onPlaying: () => setBuffering(false),
+    onEnded: () => void sendHeartbeat({ ended: true }),
+    onError: (msg) => { setEmbedError(msg); setVideoError(true); },
+  };
+  const setHandle = useCallback((h: MediaHandle | null) => {
+    videoRef.current = h;
+    if (h) { h.volume = volume; h.muted = muted; }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const setFileHandle = useCallback((el: HTMLVideoElement | null) => { fileRef.current = el; setHandle(el); }, [setHandle]);
+
+  // Fala em inglês com as palavras do glossário clicáveis
+  const enCueContent = enCue && enCue.t.split("\n").map((line, li) => (
+    <span key={li} className="block">
+      {segmentLine(line, glossaryTerms).map((seg, i) => {
+        const entry = seg.term !== null ? video.glossary[seg.term] : null;
+        if (!entry) return <span key={i}>{seg.text}</span>;
+        return (
+          <button key={i} type="button" className="cue-word" data-glossary data-active={lookup?.entry.id === entry.id || undefined}
+            onClick={(e) => { e.stopPropagation(); openWord(entry, enCue.t.replace(/\n/g, " ")); }} aria-label={`Ver significado de ${entry.term}`}>
+            {seg.text}
+          </button>
+        );
+      })}
+    </span>
+  ));
+
+  // YouTube/Vimeo: perguntas e glossário ficam embaixo do vídeo; rola até eles quando aparecem.
+  const belowRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (embed && (activityId || lookup)) belowRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [embed, activityId, lookup]);
+
   function openWord(entry: GlossaryEntry, line: string) {
     videoRef.current?.pause();
     setLookup({ entry, line });
@@ -259,6 +375,9 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
   const remaining = Math.max(0, interval - credit);
   const showControls = controlsVisible || !playing || menu !== null;
   const fsActive = fullscreen || pseudoFs;
+  const problem = explainVideoProblem(sources[srcIndex] ?? video.video_url);
+  const hasEnglishSubs = video.subtitleLanguages.includes("en");
+  const missing = [!hasEnglishSubs && "legenda em inglês", video.questionCount === 0 && "perguntas", video.glossary.length === 0 && "glossário"].filter(Boolean) as string[];
 
   return (
     <div className="space-y-4">
@@ -266,13 +385,86 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
         <Link href={video.back?.href ?? `/catalogo/${video.slug}`} className="inline-flex min-w-0 items-center gap-2 text-sm text-muted hover:text-ink">
           <ArrowLeft className="h-4 w-4 shrink-0" /> <span className="truncate">{video.back?.label ?? video.title}</span>
         </Link>
-        {session && (
+        {session && video.questionCount > 0 && (
           <span className="flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-xs text-muted" title="Tempo efetivo até a próxima pausa com perguntas">
             <Timer className="h-3.5 w-3.5 text-lilac" /> próxima pausa em {formatClock(remaining)}
           </span>
         )}
       </div>
 
+      {embed ? (
+        // YouTube/Vimeo: nada do Lumi fica por cima do player (regra do YouTube). Legendas, glossário
+        // e perguntas aparecem embaixo do vídeo, dentro do mesmo bloco (que também é a "tela cheia" do Lumi).
+        <div ref={containerRef} className={cn("overflow-hidden bg-night", fsActive ? "fixed inset-0 z-[70] flex h-dvh flex-col" : "rounded-2xl border border-line")}>
+          <div className={cn("relative w-full shrink bg-black", fsActive ? "min-h-0 flex-1" : "aspect-video")}>
+            {sessionError || videoError ? (
+              <div className="grid h-full place-items-center p-6 text-center">
+                <div className="max-w-sm space-y-3">
+                  <AlertTriangle className="mx-auto h-8 w-8 text-warning" />
+                  <p className="font-semibold text-white">{sessionError ?? embedError ?? "Não foi possível carregar o vídeo."}</p>
+                  <Button variant="secondary" onClick={() => location.reload()}>Recarregar</Button>
+                </div>
+              </div>
+            ) : session ? (
+              <EmbedPlayer source={embed} start={startTarget(session, video.duration_seconds || Infinity)} title={video.title} onHandle={setHandle} events={mediaEvents} duration={video.duration_seconds} />
+            ) : (
+              <div className="grid h-full place-items-center"><Spinner className="h-10 w-10" /></div>
+            )}
+          </div>
+
+          <div className="shrink-0 border-t border-white/10 px-3 py-3 text-white md:px-5">
+            <div className="flex min-h-[4.5rem] flex-col items-center justify-center gap-1 text-center">
+              {subMode !== "off" && (subMode === "en" || subMode === "both") && enCue && (
+                <p className="max-w-4xl font-semibold leading-snug md:text-xl" lang="en">{enCueContent}</p>
+              )}
+              {subMode !== "off" && (subMode === "pt" || subMode === "both") && ptCue && (
+                <p className="max-w-4xl text-sm text-white/80 md:text-base" lang="pt-BR">{ptCue.t}</p>
+              )}
+              {subMode === "off" && <p className="text-xs text-white/50">Legendas desativadas</p>}
+            </div>
+            {embed.kind === "iframe" && (
+              <p className="mx-auto mb-1 max-w-2xl text-center text-xs text-white/60">
+                Este vídeo vem de outro site, então o Lumi não enxerga o tempo dele. Dê play no vídeo e no relógio do Lumi ao mesmo tempo (botão ▶ abaixo) e ajuste com os botões de 10 s se a legenda adiantar ou atrasar. Nas pausas com perguntas, pause o vídeo também.
+              </p>
+            )}
+            <div className="mt-2 flex flex-wrap items-center gap-1">
+              {embed.kind === "iframe" && (
+                <CtrlButton label={playing ? "Pausar relógio das legendas" : "Iniciar relógio das legendas"} onClick={togglePlay} active={playing}>{playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}</CtrlButton>
+              )}
+              <CtrlButton label="Voltar 10 segundos" onClick={() => seekBy(-10)}><RotateCcw className="h-5 w-5" /></CtrlButton>
+              <CtrlButton label="Avançar 10 segundos" onClick={() => seekBy(10)}><RotateCw className="h-5 w-5" /></CtrlButton>
+              <span className="ml-1 text-xs tabular-nums text-white/70">{formatClock(time)} / {formatClock(duration)}</span>
+              <div className="ml-auto flex items-center gap-1">
+                <div className="relative">
+                  <CtrlButton label="Legendas" onClick={() => setMenu(menu === "subs" ? null : "subs")} active={subMode !== "off"}><Subtitles className="h-5 w-5" /></CtrlButton>
+                  {menu === "subs" && (
+                    <Menu onClose={() => setMenu(null)}>
+                      {([["en", "Inglês"], ["both", "Inglês + Português"], ["pt", "Português"], ["off", "Desativadas"]] as [SubMode, string][]).map(([m, label]) => {
+                        const disabled = (m === "en" && !cues.en.length) || (m === "pt" && !cues.pt.length) || (m === "both" && (!cues.en.length || !cues.pt.length));
+                        return <MenuItem key={m} active={subMode === m} disabled={disabled} onClick={() => { setSubMode(m); setMenu(null); }}>{label}{disabled ? " (indisponível)" : ""}</MenuItem>;
+                      })}
+                    </Menu>
+                  )}
+                </div>
+                <CtrlButton label={fsActive ? "Sair da tela cheia (f)" : "Tela cheia com legendas (f)"} onClick={() => void toggleFullscreen()}>{fsActive ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}</CtrlButton>
+              </div>
+            </div>
+          </div>
+
+          <div ref={belowRef} className={cn(fsActive && "max-h-[60%] shrink-0 overflow-y-auto")}>
+          {lookup && !activityId && (
+            <div className="border-t border-white/10 p-3">
+              <div className="mx-auto max-w-md"><GlossaryPanel key={lookup.entry.id} entry={lookup.entry} line={lookup.line} videoId={video.id} onClose={() => setLookup(null)} /></div>
+            </div>
+          )}
+          {activityId && (
+            <div className="border-t border-white/10 p-3 md:p-4">
+              <div className="mx-auto w-full max-w-2xl"><ActivityPanel activityId={activityId} onContinue={continueAfterActivity} /></div>
+            </div>
+          )}
+          </div>
+        </div>
+      ) : (
       <div
         ref={containerRef}
         onMouseMove={poke}
@@ -280,47 +472,32 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
         className={cn("group relative overflow-hidden bg-black", fsActive ? "fixed inset-0 z-[70] rounded-none" : "aspect-video w-full rounded-2xl border border-line", pseudoFs && "h-dvh")}
       >
         <video
-          ref={videoRef}
+          ref={setFileHandle}
           className="h-full w-full"
           playsInline
           preload="metadata"
           poster={video.cover_url ?? undefined}
           onClick={togglePlay}
-          onLoadedMetadata={(e) => { setDuration(e.currentTarget.duration || video.duration_seconds); applyStart(); }}
-          onTimeUpdate={(e) => { const t = e.currentTarget.currentTime; setTime((prev) => (Math.abs(prev - t) < 0.2 ? prev : t)); }}
-          onPlay={() => { setPlaying(true); poke(); }}
-          onPause={() => { setPlaying(false); void sendHeartbeat(); }}
-          onWaiting={() => setBuffering(true)}
-          onPlaying={() => setBuffering(false)}
+          onLoadedMetadata={(e) => mediaEvents.onLoaded(e.currentTarget.duration)}
+          onTimeUpdate={(e) => mediaEvents.onTime(e.currentTarget.currentTime)}
+          onPlay={mediaEvents.onPlay}
+          onPause={mediaEvents.onPause}
+          onWaiting={mediaEvents.onWaiting}
+          onPlaying={mediaEvents.onPlaying}
           onCanPlay={() => setBuffering(false)}
           onSeeking={() => tracker.current.markSeek()}
-          onEnded={() => void sendHeartbeat({ ended: true })}
-          onError={() => setVideoError(true)}
+          onEnded={mediaEvents.onEnded}
+          onError={onVideoError}
+          src={hls ? undefined : currentSrc}
           aria-label={`Vídeo: ${video.title}`}
-        >
-          <source src={video.video_url} type={video.video_url.includes(".webm") ? "video/webm" : undefined} />
-          {video.video_url_fallback && <source src={video.video_url_fallback} />}
-        </video>
+        />
 
         {/* Legendas clicáveis */}
         {subMode !== "off" && (
           <div className={cn("pointer-events-none absolute inset-x-0 z-[8] flex flex-col items-center gap-1 px-4 text-center transition-all", showControls ? "bottom-24" : "bottom-8")}>
             {(subMode === "en" || subMode === "both") && enCue && (
               <p className="pointer-events-auto max-w-4xl rounded-lg bg-black/75 px-3 py-1.5 font-semibold leading-snug text-white [text-shadow:0_1px_2px_#000] md:text-2xl" lang="en">
-                {enCue.t.split("\n").map((line, li) => (
-                  <span key={li} className="block">
-                    {segmentLine(line, glossaryTerms).map((seg, i) => {
-                      const entry = seg.term !== null ? video.glossary[seg.term] : null;
-                      if (!entry) return <span key={i}>{seg.text}</span>;
-                      return (
-                        <button key={i} type="button" className="cue-word" data-glossary data-active={lookup?.entry.id === entry.id || undefined}
-                          onClick={(e) => { e.stopPropagation(); openWord(entry, enCue.t.replace(/\n/g, " ")); }} aria-label={`Ver significado de ${entry.term}`}>
-                          {seg.text}
-                        </button>
-                      );
-                    })}
-                  </span>
-                ))}
+                {enCueContent}
               </p>
             )}
             {(subMode === "pt" || subMode === "both") && ptCue && (
@@ -338,9 +515,16 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
           <div className="absolute inset-0 grid place-items-center bg-black/80 p-6 text-center">
             <div className="max-w-sm space-y-3">
               <AlertTriangle className="mx-auto h-8 w-8 text-warning" />
-              <p className="font-semibold">{sessionError ?? "Não foi possível carregar o vídeo."}</p>
-              {videoError && <p className="text-sm text-muted">A fonte ({video.source_name}) pode estar fora do ar, ou seu navegador não suporta este formato.</p>}
-              <Button variant="secondary" onClick={() => location.reload()}>Recarregar</Button>
+              <p className="font-semibold text-white">{sessionError ?? problem.title}</p>
+              {!sessionError && videoError && (
+                <p className="text-sm text-white/70">{problem.detail}{isAdmin ? "" : " Avise o administrador do site."}</p>
+              )}
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button variant="secondary" onClick={() => location.reload()}>Recarregar</Button>
+                {isAdmin && videoError && !sessionError && (
+                  <Link href={`/admin/videos/${video.id}`} className="inline-flex h-10 items-center rounded-xl bg-white px-4 text-sm font-semibold text-black">Trocar o link no admin</Link>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -406,15 +590,31 @@ export function WatchExperience({ video, startFromBeginning, defaultSubtitles }:
           </div>
         </div>
       </div>
+      )}
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 text-sm sm:flex-row sm:items-center">
+      {missing.length > 0 && (
+        <div role="status" className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4 text-sm sm:flex-row sm:items-center">
+          <AlertTriangle className="h-5 w-5 shrink-0 text-warning" />
+          <p className="flex-1 text-muted">
+            {!hasEnglishSubs
+              ? "Este vídeo ainda não tem legenda em inglês. Sem ela não aparecem legendas nem palavras clicáveis."
+              : video.questionCount === 0
+                ? "Este vídeo ainda não tem perguntas cadastradas, então ele não pausa para exercícios."
+                : "Este vídeo ainda não tem palavras no glossário, então nenhuma palavra da legenda fica clicável."}
+            {isAdmin && ` Falta: ${missing.join(", ")}.`}
+          </p>
+          {isAdmin && <Link href={`/admin/videos/${video.id}`} className="shrink-0 font-semibold text-ink underline underline-offset-4">Completar no admin</Link>}
+        </div>
+      )}
+
+      {video.questionCount > 0 && <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 text-sm sm:flex-row sm:items-center">
         <div className="flex-1">
           <div className="mb-1.5 flex justify-between text-xs text-muted"><span>Tempo efetivo até a próxima pausa</span><span>{Math.floor(credit / 60)}:{String(Math.floor(credit % 60)).padStart(2, "0")} / {Math.round(interval / 60)} min</span></div>
           <div className="h-1.5 overflow-hidden rounded-full bg-white/8"><div className="h-full rounded-full bg-gradient-to-r from-primary to-lilac transition-[width]" style={{ width: `${Math.min(100, (credit / interval) * 100)}%` }} /></div>
         </div>
         <p className="text-xs text-subtle sm:max-w-xs">Só conta o tempo realmente reproduzido. Pausas e avanços manuais não contam. Palavras sublinhadas na legenda têm explicação: clique para ver o significado.</p>
-      </div>
-      <p className="text-xs text-subtle">Fonte: {video.source_name} · Licença: {video.license}</p>
+      </div>}
+      <p className="text-xs text-subtle">Fonte: {video.source_name} · Licença: {video.license}{embed && (embed.kind === "iframe" ? ` · Exibido a partir de ${sourcePlatformLabel(embed)}` : ` · Exibido pelo player oficial do ${sourcePlatformLabel(embed)}`)}</p>
     </div>
   );
 }

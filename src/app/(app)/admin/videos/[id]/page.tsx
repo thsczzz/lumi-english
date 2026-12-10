@@ -33,7 +33,7 @@ export default async function EditVideo({ params }: PageProps<"/admin/videos/[id
   if (!video) notFound();
   return (
     <div className="space-y-6">
-      {video.kind === "series" && <SeriesEpisodesAdmin seriesId={id} episodes={episodes} />}
+      {video.kind === "series" && <SeriesEpisodesAdmin seriesId={id} episodes={episodes} series={{ id, slug: video.slug, cefr_level: video.cefr_level, difficulty: video.difficulty, category_id: video.category_id, audio_language: video.audio_language, cover_url: video.cover_url, is_premium: video.is_premium }} />}
       <VideoForm categories={cats ?? []} series={series ?? []} initial={{ ...video, ...(ep ?? {}) }} />
       {video.kind !== "series" && <>
       <QuestionManager videoId={id} cues={cues} intervalSeconds={Number(interval) || 600} maxPerPause={perPause.max}

@@ -38,8 +38,7 @@ O app nunca recebe nem guarda dados de cartão: o checkout acontece na página d
 3. Enquanto a oferta vale (ligada, dentro do prazo e com vagas), a página inicial e a página de Planos mostram o preço de fundador, e o botão "Assinar" leva para a oferta especial. O webhook reconhece o plano pelo código da oferta, mesmo depois que a oferta for desligada.
 4. Vagas usadas = assinaturas pagas pela Cakto. Quando acabam, o site volta sozinho para o preço normal. Quem já assinou continua pagando o preço de fundador (a Cakto renova a oferta original).
 
-## Funil e lista de espera
+## Funil
 
 - `funnel_events`: visitas na página inicial (uma por pessoa a cada 30 min), cadastros e cliques em "Assinar". Pagamentos vêm de `billing_events`.
 - Origem: links com `?ref=instagram` (ou `?utm_source=`) ficam guardados 30 dias no navegador e aparecem por canal em Admin > Lançamento.
-- `waitlist`: lista de espera da extensão para Netflix/Prime. Baixe em CSV pelo botão "Baixar planilha".

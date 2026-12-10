@@ -9,6 +9,9 @@ import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { CEFR_LEVELS } from "@/lib/cefr";
 import { KIND_LABELS } from "@/lib/format";
+import { EMBED_MARK, extractIframeSrc, parseVideoSource, sourcePlatformLabel, youtubeThumbnail } from "@/lib/video-source";
+import { isHlsUrl } from "@/lib/video-link-check";
+import { MediaUpload, readVideoDuration } from "./media-upload";
 
 type Opt = { id: string; title?: string; name?: string };
 type Form = Record<string, string | boolean>;
@@ -86,10 +89,35 @@ export function VideoForm({ initial, categories, series }: { initial?: Record<st
     </label>
   );
 
+  const rawUrl = text("video_url").trim();
+  const forcedEmbed = rawUrl.endsWith(EMBED_MARK);
+  const shownUrl = forcedEmbed ? rawUrl.slice(0, -EMBED_MARK.length) : rawUrl;
+  const parsed = rawUrl ? parseVideoSource(rawUrl) : null;
+  const embedSource = parsed && parsed.kind !== "file" ? parsed : null;
+  const autoEmbed = Boolean(shownUrl) && parseVideoSource(shownUrl).kind !== "file";
+
+  /** Aceita link ou código <iframe> colado; o código vira só o endereço. */
+  function setVideoUrl(value: string, keepForced = forcedEmbed) {
+    const v = extractIframeSrc(value) ?? value;
+    const base = v.trim().endsWith(EMBED_MARK) ? v.trim().slice(0, -EMBED_MARK.length) : v.trim();
+    const isIframeCode = /<iframe/i.test(value);
+    const needsMark = (keepForced || isIframeCode) && base && parseVideoSource(base).kind === "file";
+    set("video_url", needsMark ? base + EMBED_MARK : base);
+  }
+
+  const mediaHint = !parsed ? "Cole o link do YouTube/Vimeo, um link direto (.mp4, .webm, .m3u8), a página de outro site ou o código <iframe> de incorporação."
+    : parsed.kind === "youtube" || parsed.kind === "vimeo"
+      ? `Vídeo do ${sourcePlatformLabel(parsed)}: toca no player oficial, com legendas, glossário e perguntas do Lumi embaixo.${parsed.kind === "youtube" && !text("cover_url") ? " A capa do YouTube será usada se você não informar outra." : ""}`
+      : parsed.kind === "iframe"
+        ? `Página incorporada (${sourcePlatformLabel(parsed)}): o vídeo aparece dentro do Lumi, e as legendas e pausas seguem um relógio que o aluno liga junto com o vídeo. Se o site bloquear incorporação, a área fica em branco.`
+        : isHlsUrl(parsed.url)
+          ? "Transmissão HLS (.m3u8): toca no player do Lumi, com tudo sincronizado."
+          : "Arquivo de vídeo: toca no player do Lumi, com legendas, glossário e perguntas sincronizados.";
+
   return (
     <form onSubmit={save} className="space-y-6">
       <Card className="p-5">
-        <CardHeader className="mb-4 p-0" title={id ? "Editar conteúdo" : "Novo conteúdo"} subtitle="Cadastre apenas vídeos que você tem direito de exibir (licença aberta, domínio público ou autorização por escrito)." />
+        <CardHeader className="mb-4 p-0" title={id ? "Editar conteúdo" : "Novo conteúdo"} subtitle="Título, nível e duração. Legendas, glossário e perguntas ficam na página do conteúdo depois de salvar." />
         <div className="grid gap-4 md:grid-cols-2">
           {input("title", "Título", { required: true, onBlur: () => !text("slug") && set("slug", slugify(text("title"))) })}
           {input("slug", "Identificador na URL (slug)", { required: true, pattern: "[a-z0-9-]+" }, "Letras minúsculas, números e hífens.")}
@@ -140,16 +168,41 @@ export function VideoForm({ initial, categories, series }: { initial?: Record<st
       </Card>
 
       <Card className="p-5">
-        <CardHeader className="mb-4 p-0" title="Mídia" subtitle="URLs públicas diretas do arquivo (WebM/MP4). O vídeo não é copiado para os nossos servidores." />
+        <CardHeader className="mb-4 p-0" title="Vídeo" subtitle="Qualquer fonte: link do YouTube ou Vimeo, link direto do arquivo (MP4, WebM, MOV, HLS .m3u8), página ou código de incorporação de outro site, ou um arquivo enviado do seu computador." />
         <div className="grid gap-4 md:grid-cols-2">
-          {input("video_url", "URL do vídeo (principal)", { type: "url" })}
-          {input("video_url_fallback", "URL alternativa (MP4/MOV)", { type: "url" }, "Usada por navegadores que não tocam WebM (ex.: Safari antigo).")}
-          {input("cover_url", "URL da capa", { type: "url" })}
-          {text("cover_url") && (
+          <div className="space-y-3 md:col-span-2">
+            <Field label="Link do vídeo ou código de incorporação" htmlFor="video_url" error={errors.video_url} hint={mediaHint}>
+              <Input id="video_url" value={shownUrl} placeholder="https://..." onChange={(e) => setVideoUrl(e.target.value)} />
+            </Field>
+            {shownUrl && !autoEmbed && (
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" className="mt-1 size-4 accent-[#3a5bdc]" checked={forcedEmbed} onChange={(e) => setVideoUrl(shownUrl, e.target.checked)} />
+                <span>Este link abre uma página (não é o arquivo do vídeo): mostrar a página dentro do Lumi</span>
+              </label>
+            )}
+            <div className="rounded-xl border border-dashed border-line-strong p-3">
+              <p className="mb-2 text-sm font-medium">Ou envie o arquivo do seu computador</p>
+              <MediaUpload kind="video" accept="video/*,.mkv,.m3u8" label="Escolher vídeo"
+                onFile={(file) => {
+                  void readVideoDuration(file).then((d) => { if (d && (!Number(f.duration_seconds) || Number(f.duration_seconds) === 0)) set("duration_seconds", String(d)); });
+                  if (!text("title")) { const t = file.name.replace(/\.[^.]+$/, "").replace(/[._-]+/g, " ").trim(); set("title", t); if (!text("slug")) set("slug", slugify(t)); }
+                }}
+                onUploaded={(url) => setVideoUrl(url, false)} />
+            </div>
+          </div>
+          {!embedSource && input("video_url_fallback", "Link alternativo (opcional)", { type: "url" }, "Usado se o principal falhar ou se o navegador não tocar o formato (ex.: WebM no Safari antigo).")}
+          <div className="space-y-2">
+            {input("cover_url", "Capa (link da imagem)", { type: "url" })}
+            <MediaUpload kind="cover" accept="image/*" label="Enviar capa" onUploaded={(url) => set("cover_url", url)} />
+          </div>
+          {(text("cover_url") || embedSource?.kind === "youtube") && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={text("cover_url")} alt="Pré-visualização da capa" className="h-28 rounded-xl object-cover" />
+            <img src={text("cover_url") || (embedSource?.kind === "youtube" ? youtubeThumbnail(embedSource.id) : "")} alt="Pré-visualização da capa" className="h-28 rounded-xl object-cover" />
           )}
         </div>
+        <p className="mt-4 rounded-xl bg-sun-soft p-3 text-xs text-muted">
+          Você é responsável pelos direitos do que cadastra. Publique só o que você pode exibir: conteúdo próprio, licença aberta, domínio público, autorização do dono ou vídeos oficiais que permitem incorporação.
+        </p>
       </Card>
 
       <Card className="p-5">

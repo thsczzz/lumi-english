@@ -1,6 +1,6 @@
 # Lumi English
 
-Aplicativo (SaaS) para aprender inglês assistindo filmes, séries e vídeos. A cada **10 minutos de reprodução efetiva** o vídeo pausa e mostra de 3 a 5 perguntas **escritas por você no painel** sobre o trecho já assistido (vocabulário, listening, gramática, interpretação e expressões), com correção e explicação em português. As palavras do **glossário** de cada vídeo ficam clicáveis na legenda e podem ser salvas para revisão.
+Streaming de filmes e séries para aprender inglês (SaaS). A cada **10 minutos de reprodução efetiva** o vídeo pausa e mostra de 3 a 5 perguntas **escritas por você no painel** sobre o trecho já assistido (vocabulário, listening, gramática, interpretação e expressões), com correção e explicação em português. As palavras do **glossário** de cada vídeo ficam clicáveis na legenda e podem ser salvas para revisão.
 
 O app **não usa inteligência artificial** nem depende de nenhuma API paga: todo o conteúdo pedagógico é cadastrado pelo administrador.
 
@@ -124,18 +124,40 @@ Configurações de negócio ficam **no banco** e são editadas em **Administraç
 
 ## Conteúdo: licença, perguntas e glossário
 
-O app **não** faz scraping de serviços de streaming e **não** hospeda filmes. Cada conteúdo aponta para um arquivo público cuja exibição é permitida, e **não pode ser publicado sem licença, fonte e URL** (regra no banco e no servidor).
+O admin cadastra vídeos de qualquer fonte (link, YouTube/Vimeo, página de outro site ou arquivo enviado; veja [Qualquer fonte de vídeo](#qualquer-fonte-de-vídeo)) e é responsável pelos direitos do que publica. O app não importa nem raspa conteúdo de outros sites.
 
-O catálogo inicial (`data/catalog.json`) tem 10 títulos do Wikimedia Commons, todos com legenda em inglês:
+O catálogo inicial (`data/catalog.json`) tem 14 títulos, todos com legenda em inglês. A maioria toca direto do Wikimedia Commons; três filmes da Blender tocam pelo **player oficial do YouTube** (canal Blender Studio), com as legendas do Commons:
 
 | Título | Licença |
 |---|---|
 | Tears of Steel (2012), Elephants Dream (2006), Sintel (2010) | Creative Commons BY (Blender Foundation) |
 | Duck and Cover (1951), The Dover Boys (1942), Around the Corner (1937) | Domínio público |
 | Hubble 25 (NASA, 2015) | Domínio público (obra do governo dos EUA) |
-| Night of the Living Dead (1968), Life with Father (1947), Cyrano de Bergerac (1950) | Domínio público |
+| Life with Father (1947), Cyrano de Bergerac (1950) | Domínio público |
+| His Girl Friday (1940), A Star Is Born (1937) | Domínio público (EUA e Brasil) |
+| Sprite Fright (2021), Charge (2022), via YouTube | Creative Commons BY 4.0 (Blender Studio) |
+| Cosmos Laundromat (2015), via YouTube | Creative Commons BY-SA 3.0 (Blender Foundation) |
 
-Todos aparecem marcados como **conteúdo demonstrativo**. Para adicionar conteúdos próprios ou licenciados: **Administração → Conteúdos → Novo conteúdo**, informe a URL direta do vídeo (MP4/WebM) e a capa, e envie a legenda em inglês (`.vtt` ou `.srt`, ou uma URL https). O conteúdo entra no ar assim que é salvo; licença e fonte são opcionais.
+Todos aparecem marcados como **conteúdo demonstrativo**. Para adicionar conteúdos próprios ou licenciados: **Administração → Conteúdos → Novo conteúdo**, cole o link do vídeo (qualquer fonte, veja abaixo) ou envie o arquivo do computador, informe a capa, e envie a legenda em inglês (`.vtt` ou `.srt`, ou uma URL https). O conteúdo entra no ar assim que é salvo; licença e fonte são opcionais.
+
+**Domínio público no Brasil:** pela Lei 9.610 (art. 44), filmes ficam protegidos por 70 anos contados de 1º de janeiro do ano seguinte ao lançamento. Só filmes lançados até 1955 estão livres aqui, mesmo que já sejam domínio público nos EUA (por isso *Night of the Living Dead*, de 1968, saiu do catálogo).
+
+### Qualquer fonte de vídeo
+
+O campo "Link do vídeo" aceita:
+
+- **Arquivo direto** (MP4, WebM, MOV...) e **transmissão HLS** (`.m3u8`, via hls.js): toca no player do Lumi, tudo sincronizado.
+- **YouTube e Vimeo**: player oficial, com legendas, glossário e perguntas embaixo (detalhes abaixo).
+- **Página de outro site** (Google Drive, Dailymotion, Archive.org, players de CDN, ou o código `<iframe>` colado): o vídeo aparece dentro do Lumi. O Lumi não lê o tempo desse player, então legendas e pausas seguem um relógio que o aluno liga junto com o vídeo. Para forçar esse modo num link qualquer, marque "Este link abre uma página" (a URL ganha `#lumi-embed`).
+- **Arquivo do computador**: "Escolher vídeo" envia direto para o Supabase Storage (bucket público `media`, criado pela migração `20261210000003_media_uploads.sql`). O limite por arquivo é o do plano do Supabase (50 MB no gratuito).
+
+O admin é responsável pelos direitos do que cadastra.
+
+### Vídeos do YouTube e do Vimeo
+
+Cole o link normal do vídeo (ex.: `https://www.youtube.com/watch?v=...`, `https://youtu.be/...` ou `https://vimeo.com/123456`) no campo de URL do vídeo. O vídeo continua hospedado e exibido pela plataforma, no player oficial dela; o Lumi só acompanha o tempo do vídeo para mostrar legendas, glossário e as pausas com perguntas. Use só vídeos do **canal oficial** do dono e que permitam incorporação.
+
+As regras do YouTube proíbem colocar qualquer coisa por cima do player, então nesses vídeos as legendas, o glossário e as perguntas aparecem **embaixo** do vídeo, e a tela cheia do Lumi mostra o vídeo com as legendas logo abaixo. A legenda precisa ser enviada no painel (o Lumi não baixa legendas do YouTube) e precisa ter a mesma duração do vídeo do canal.
 
 ### Como funcionam as pausas
 

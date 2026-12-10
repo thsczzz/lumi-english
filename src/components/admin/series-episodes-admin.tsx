@@ -4,10 +4,12 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { formatDuration } from "@/lib/format";
+import { BulkEpisodes, type SeriesDefaults } from "./bulk-episodes";
 
 export type AdminEpisode = { id: string; title: string; season: number; episode_number: number; duration_seconds: number; is_published: boolean };
 
-export function SeriesEpisodesAdmin({ seriesId, episodes }: { seriesId: string; episodes: AdminEpisode[] }) {
+export function SeriesEpisodesAdmin({ seriesId, episodes, series }: { seriesId: string; episodes: AdminEpisode[]; series: SeriesDefaults }) {
+  const last = episodes.at(-1);
   return (
     <Card>
       <CardHeader
@@ -15,6 +17,7 @@ export function SeriesEpisodesAdmin({ seriesId, episodes }: { seriesId: string; 
         subtitle={episodes.length ? `${episodes.length} episódio(s). Os alunos veem todos na página da série.` : "Nenhum episódio ainda. Cada episódio é um vídeo próprio, com legenda, perguntas e glossário."}
         action={<ButtonLink href={`/admin/videos/novo?serie=${seriesId}`} size="sm"><Plus className="h-4 w-4" /> Adicionar episódio</ButtonLink>}
       />
+      <div className="px-5 pb-4"><BulkEpisodes series={series} nextSeason={last?.season ?? 1} nextEpisode={(last?.episode_number ?? 0) + 1} /></div>
       {episodes.length > 0 && (
         <ul className="divide-y divide-line px-5 pb-3">
           {episodes.map((e) => (

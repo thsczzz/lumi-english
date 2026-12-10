@@ -52,12 +52,3 @@ export function spotsLeft(o: LaunchOffer, spotsTaken: number): number | null {
 }
 
 export const brl = (cents: number) => `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;
-
-export const STREAMING_SERVICES = [
-  { id: "netflix", label: "Netflix" },
-  { id: "prime", label: "Prime Video" },
-  { id: "disney", label: "Disney+" },
-  { id: "max", label: "Max" },
-  { id: "youtube", label: "YouTube" },
-  { id: "outro", label: "Outro" },
-] as const;
