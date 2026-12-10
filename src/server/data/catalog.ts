@@ -72,7 +72,7 @@ export async function getVideoBySlug(userId: string, slug: string, opts: { gloss
     ",video_url,video_url_fallback,source_url,license_url,attribution,authorization_notes" +
     ",subtitles(id,language,label,is_default),viewing_progress(video_id,position_seconds,completed,user_id)" +
     ",video_episodes!episode_id(season,episode_number,series:videos!series_id(slug,title))" +
-    (opts.glossary ? ",video_glossary(id,term,translation,context_meaning,part_of_speech,pronunciation,example_en,example_pt)" : "");
+    (opts.glossary ? ",video_questions(count),video_glossary(id,term,translation,context_meaning,part_of_speech,pronunciation,example_en,example_pt)" : "");
   const [{ data: v }, plan] = await Promise.all([
     db.from("videos").select(cols).eq("slug", slug).eq("is_published", true).eq("viewing_progress.user_id", userId).maybeSingle(),
     getUserPlan(userId),
@@ -93,6 +93,7 @@ export async function getVideoBySlug(userId: string, slug: string, opts: { gloss
     license_url: raw.license_url as string | null, attribution: raw.attribution as string | null,
     subtitles: subs,
     glossary,
+    questionCount: ((raw.video_questions as { count: number }[] | undefined) ?? [])[0]?.count ?? 0,
   };
 }
 
